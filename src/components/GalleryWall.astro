@@ -1,0 +1,95 @@
+---
+import { Picture } from "astro:assets";
+import type { Photograph } from "../lib/types";
+
+interface Props {
+  photographs: Photograph[];
+}
+
+const { photographs } = Astro.props;
+
+function getAspectCategory(width: number, height: number): string {
+  const ratio = width / height;
+  if (ratio > 1.2) return "landscape";
+  if (ratio < 0.85) return "portrait";
+  return "balanced";
+}
+---
+
+{
+  photographs.length === 0 ? (
+    <section class="mp-empty-state" aria-label="Empty gallery">
+      <h1 class="mp-empty-state__title">No photographs yet</h1>
+      <p class="mp-empty-state__body">
+        Add image and YAML metadata pairs to <code>src/content/photographs/</code>{" "}
+        to populate the gallery.
+      </p>
+    </section>
+  ) : (
+    <>
+      <div class="gal-status-bar">
+        <p class="gal-status-label" data-gallery-status aria-live="polite">
+          {photographs.length} photographs &middot; Shuffled
+        </p>
+      </div>
+
+      <section
+        class="gal-wall"
+        data-gallery-wall
+        data-density="editorial"
+        aria-label="Photography gallery"
+      >
+        {photographs.map((photo, index) => {
+          const aspect = getAspectCategory(photo.image.width, photo.image.height);
+          const dateKey =
+            photo.technical.capturedAt ??
+            (photo.editorial.year ? `${photo.editorial.year}-00-00` : "0000-00-00");
+          const curated =
+            typeof photo.editorial.curatedOrder === "number"
+              ? String(photo.editorial.curatedOrder)
+              : "";
+          const yearLabel =
+            photo.technical.capturedAt?.slice(0, 4) ??
+            (photo.editorial.year ? String(photo.editorial.year) : "");
+
+          return (
+            <figure
+              class="gal-photo-card"
+              data-photo-card
+              data-slug={photo.slug}
+              data-aspect={aspect}
+              data-curated={curated}
+              data-date={dateKey}
+              data-series={photo.editorial.series ?? ""}
+            >
+              <a
+                class="gal-photo-link"
+                href={`/p/${photo.slug}`}
+                aria-label={`Inspect ${photo.editorial.title}`}
+              >
+                <Picture
+                  src={photo.image}
+                  alt={photo.editorial.caption ?? photo.editorial.title}
+                  widths={[480, 960, 1440, 2000]}
+                  sizes="(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw"
+                  formats={["avif", "webp"]}
+                  quality={90}
+                  loading={index < 4 ? "eager" : "lazy"}
+                  decoding="async"
+                  class="gal-photo-img"
+                  data-protected-photo
+                  draggable="false"
+                  transition:name={`photo-${photo.slug}`}
+                />
+              </a>
+              <figcaption class="gal-photo-meta">
+                <span class="gal-photo-title">{photo.editorial.title}</span>
+                {yearLabel && <span class="gal-photo-year">{yearLabel}</span>}
+              </figcaption>
+            </figure>
+          );
+        })}
+      </section>
+    </>
+  )
+}

@@ -1,11 +1,19 @@
 ---
-import monogramDark from "@idcesares/the-membrane-palette/brand/idcesares-icon-monogram-dark.svg?raw";
+import fs from "node:fs";
+import path from "node:path";
 
 interface Props {
   showBackToGallery?: boolean;
 }
 
 const { showBackToGallery = false } = Astro.props;
+
+const monogramDark = fs.readFileSync(
+  path.resolve(
+    "node_modules/@idcesares/the-membrane-palette/brand/idcesares-icon-monogram-dark.svg",
+  ),
+  "utf-8",
+);
 ---
 
 <header class="gal-topbar">

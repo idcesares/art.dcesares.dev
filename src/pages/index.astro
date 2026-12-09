@@ -1,0 +1,33 @@
+---
+import AboutDialog from "../components/AboutDialog.astro";
+import ArrangementControls from "../components/ArrangementControls.astro";
+import GalleryWall from "../components/GalleryWall.astro";
+import TopBar from "../components/TopBar.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrangePhotographs } from "../lib/arrangements";
+import { loadPhotographCatalog } from "../lib/catalog";
+
+const catalog = await loadPhotographCatalog();
+const initialPhotographs = arrangePhotographs(catalog, "curated");
+---
+
+<BaseLayout title="art.dcesares.dev — Photography">
+  <TopBar>
+    <ArrangementControls slot="controls" />
+  </TopBar>
+
+  <main id="main-content" class="gal-main">
+    <GalleryWall photographs={initialPhotographs} />
+  </main>
+
+  <AboutDialog />
+
+  <script>
+    import { initGallery, initGlobalChrome } from "../lib/gallery-controller";
+
+    document.addEventListener("astro:page-load", () => {
+      initGlobalChrome();
+      initGallery();
+    });
+  </script>
+</BaseLayout>
