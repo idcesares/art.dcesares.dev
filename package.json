@@ -8,7 +8,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "scan:inbox": "node scripts/scan-inbox.ts",
+    "audit:catalog": "node scripts/scan-inbox.ts --audit"
   },
   "dependencies": {
     "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane-Palette#v2.2.0",

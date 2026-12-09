@@ -31,3 +31,21 @@ _Avoid_: Album, folder, category, collection
 **Exhibition View**:
 The full-viewport inspection view for a single **Photograph** at its dedicated URL, pairing unobstructed display with on-demand **Editorial Metadata** and **Technical Metadata**.
 _Avoid_: Lightbox, modal, detail page, photo page
+
+## Agentic Operations
+
+**Inbox**:
+A git-ignored staging folder (`inbox/`) where uncatalogued image files and optional **Context Notes** wait for **Ingestion**.
+_Avoid_: Dropzone, raw folder, staging
+
+**Context Note**:
+An optional Markdown note placed inside the **Inbox** (root or subfolder) providing author-supplied context—such as place, occasion, or **Series** intent—treated as ground truth during **Ingestion**.
+_Avoid_: Brief, prompt file, sidecar doc
+
+**Ingestion**:
+The agent-led workflow that scans the **Inbox**, detects duplicates or higher-resolution upgrades via SHA-256 and dimensions, extracts **Technical Metadata**, authors grounded **Editorial Metadata**, and moves each **Photograph** into the catalog.
+_Avoid_: Import, upload, sync
+
+**Curation**:
+An agent-led audit and organization pass over the existing **Photograph** catalog to normalize tags, surface emerging **Series**, refine curated sequencing, and flag missing EXIF or low-resolution placeholders.
+_Avoid_: Cleanup, lint, reorg

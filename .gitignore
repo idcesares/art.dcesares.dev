@@ -10,6 +10,10 @@ public/photos/
 # Superpowers scratch
 .superpowers/
 
+# Unprocessed photo inbox (keep README tracked)
+inbox/*
+!inbox/README.md
+
 # Logs & OS
 *.log
 .DS_Store

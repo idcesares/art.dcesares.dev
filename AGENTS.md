@@ -20,6 +20,10 @@ Project-scoped skills live in `.agents/skills/`. Load each skill on demand when 
 3. **Visual Direction & UI Quality (Uizze)**
    - UI design, states, craft, and visual finish gate: `anti-ui-slop`.
 
+4. **Photography Operations (Project-Specific)**
+   - Ingesting new photos or full-res upgrades from `inbox/`: `ingest-inbox` (`npm run scan:inbox`).
+   - Auditing and organizing the catalog (tags, Series, sequencing, asset health): `curate-gallery` (`npm run audit:catalog`).
+
 ## Precedence
 
 - Discovery and requirements run through `grill-with-docs` (supersedes any global `brainstorming` skill).
