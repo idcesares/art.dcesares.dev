@@ -12,7 +12,7 @@
     "scan:inbox": "node scripts/scan-inbox.ts",
     "audit:catalog": "node scripts/scan-inbox.ts --audit",
     "sync:r2": "node scripts/sync-r2.ts",
-    "deploy": "npm run build && npx wrangler deploy"
+    "deploy": "node scripts/deploy.ts"
   },
   "dependencies": {
     "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane-Palette#v2.2.0",
