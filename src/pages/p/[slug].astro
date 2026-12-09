@@ -1,0 +1,130 @@
+---
+import { Picture } from "astro:assets";
+import AboutDialog from "../../components/AboutDialog.astro";
+import MetadataPanel from "../../components/MetadataPanel.astro";
+import TopBar from "../../components/TopBar.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { arrangePhotographs, getAdjacentSlugs } from "../../lib/arrangements";
+import { loadPhotographCatalog } from "../../lib/catalog";
+import type { Photograph } from "../../lib/types";
+
+export async function getStaticPaths() {
+  const catalog = arrangePhotographs(await loadPhotographCatalog(), "curated");
+
+  return catalog.map((photograph, index) => {
+    const adjacent = getAdjacentSlugs(catalog, photograph.slug);
+    return {
+      params: { slug: photograph.slug },
+      props: {
+        photograph,
+        prevSlug: adjacent.prev,
+        nextSlug: adjacent.next,
+        position: index + 1,
+        total: catalog.length,
+      },
+    };
+  });
+}
+
+interface Props {
+  photograph: Photograph;
+  prevSlug: string | null;
+  nextSlug: string | null;
+  position: number;
+  total: number;
+}
+
+const { photograph, prevSlug, nextSlug, position, total } = Astro.props;
+const { editorial } = photograph;
+const subtitle = [editorial.location, editorial.year].filter(Boolean).join(" · ");
+---
+
+<BaseLayout
+  title={`${editorial.title} — art.dcesares.dev`}
+  description={editorial.caption ?? `${editorial.title} — photography by Isaac D'Césares.`}
+>
+  <div class="exh-shell">
+    <TopBar showBackToGallery={true}>
+      <div slot="controls" class="gal-topbar-center">
+        <span class="gal-status-label">
+          {String(position).padStart(2, "0")} / {String(total).padStart(2, "0")}
+        </span>
+      </div>
+    </TopBar>
+
+    <main id="main-content" class="exh-stage" data-exhibition-stage>
+      <figure class="exh-figure">
+        <Picture
+          src={photograph.image}
+          alt={editorial.caption ?? editorial.title}
+          widths={[960, 1600, 2400]}
+          sizes="96vw"
+          formats={["avif", "webp"]}
+          quality={92}
+          loading="eager"
+          decoding="async"
+          class="exh-img"
+          data-protected-photo
+          draggable="false"
+          transition:name={`photo-${photograph.slug}`}
+        />
+      </figure>
+    </main>
+
+    <footer class="exh-footer">
+      <div class="exh-title-group">
+        <h1 class="exh-title">{editorial.title}</h1>
+        {subtitle && <span class="exh-location">{subtitle}</span>}
+      </div>
+
+      <nav class="exh-nav" aria-label="Exhibition navigation">
+        {
+          prevSlug && (
+            <a
+              class="gal-icon-btn"
+              href={`/p/${prevSlug}`}
+              data-exh-prev
+              aria-label="Previous photograph"
+            >
+              &larr; Prev
+            </a>
+          )
+        }
+        {
+          nextSlug && (
+            <a
+              class="gal-icon-btn"
+              href={`/p/${nextSlug}`}
+              data-exh-next
+              aria-label="Next photograph"
+            >
+              Next &rarr;
+            </a>
+          )
+        }
+        <button
+          type="button"
+          class="gal-icon-btn"
+          data-drawer-toggle
+          aria-controls="metadata-drawer"
+          aria-expanded="false"
+        >
+          Info
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <MetadataPanel photograph={photograph} />
+  <AboutDialog />
+
+  <script>
+    import { initExhibition } from "../../lib/exhibition-controller";
+    import { initGlobalChrome } from "../../lib/gallery-controller";
+
+    document.addEventListener("astro:page-load", () => {
+      initGlobalChrome();
+      initExhibition();
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,100 @@
+---
+import type { Photograph } from "../lib/types";
+
+interface Props {
+  photograph: Photograph;
+}
+
+const { photograph } = Astro.props;
+const { editorial, technical } = photograph;
+
+const technicalRows: Array<{ label: string; value: string }> = [
+  technical.camera ? { label: "Camera", value: technical.camera } : null,
+  technical.lens ? { label: "Lens", value: technical.lens } : null,
+  technical.focalLength
+    ? { label: "Focal length", value: technical.focalLength }
+    : null,
+  technical.aperture ? { label: "Aperture", value: technical.aperture } : null,
+  technical.shutterSpeed
+    ? { label: "Shutter", value: technical.shutterSpeed }
+    : null,
+  typeof technical.iso === "number"
+    ? { label: "ISO", value: `ISO ${technical.iso}` }
+    : null,
+  technical.capturedAt
+    ? { label: "Captured", value: technical.capturedAt }
+    : null,
+].filter((row): row is { label: string; value: string } => row !== null);
+
+const editorialRows: Array<{ label: string; value: string }> = [
+  editorial.series ? { label: "Series", value: editorial.series } : null,
+  editorial.location ? { label: "Location", value: editorial.location } : null,
+  editorial.year ? { label: "Year", value: String(editorial.year) } : null,
+  editorial.tags.length > 0
+    ? { label: "Tags", value: editorial.tags.join(", ") }
+    : null,
+].filter((row): row is { label: string; value: string } => row !== null);
+---
+
+<div class="exh-drawer-backdrop" data-drawer-backdrop data-open="false"></div>
+
+<aside
+  id="metadata-drawer"
+  class="exh-drawer"
+  data-metadata-drawer
+  data-open="false"
+  aria-label="Photograph metadata"
+  aria-hidden="true"
+>
+  <div class="exh-drawer-header">
+    <h2 class="exh-drawer-title">{editorial.title}</h2>
+    <button
+      type="button"
+      class="gal-icon-btn"
+      data-drawer-close
+      aria-label="Close metadata panel"
+    >
+      Close
+    </button>
+  </div>
+
+  {editorial.caption && <p class="exh-caption">{editorial.caption}</p>}
+
+  {
+    editorialRows.length > 0 && (
+      <section class="exh-meta-section" aria-label="Editorial metadata">
+        <h3 class="exh-meta-heading">Editorial</h3>
+        <dl class="exh-meta-list">
+          {editorialRows.map((row) => (
+            <>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  {
+    technicalRows.length > 0 && (
+      <section class="exh-meta-section" aria-label="Technical metadata">
+        <h3 class="exh-meta-heading">Technical</h3>
+        <dl class="exh-meta-list">
+          {technicalRows.map((row) => (
+            <>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  <p class="exh-copyright">
+    &copy; {editorial.year ?? 2026} Isaac D'Césares. All rights reserved.
+    Presented for viewing only; please contact the author before reproducing or
+    reusing this photograph.
+  </p>
+</aside>
