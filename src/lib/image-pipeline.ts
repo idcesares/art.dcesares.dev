@@ -11,6 +11,14 @@ const PUBLIC_PHOTOS_DIR = path.resolve("public/photos");
 const DIST_DIR = path.resolve("dist");
 const DIST_PHOTOS_DIR = path.resolve("dist/photos");
 
+export function buildPhotoUrl(filename: string, cdnBaseUrl?: string): string {
+  const cleaned = cdnBaseUrl?.trim().replace(/\/+$/, "");
+  if (cleaned) {
+    return `${cleaned}/${filename}`;
+  }
+  return `/photos/${filename}`;
+}
+
 export function computeLongEdgeDimensions(
   width: number,
   height: number,
@@ -61,14 +69,17 @@ export async function generatePhotographDerivatives(
   slug: string,
   buffer: Buffer,
 ): Promise<PhotographImage> {
+  const cdnBaseUrl = process.env.PUBLIC_PHOTOS_CDN_URL?.trim();
   await fs.mkdir(PUBLIC_PHOTOS_DIR, { recursive: true });
   let mirrorToDist = false;
-  try {
-    await fs.access(DIST_DIR);
-    await fs.mkdir(DIST_PHOTOS_DIR, { recursive: true });
-    mirrorToDist = true;
-  } catch {
-    mirrorToDist = false;
+  if (!cdnBaseUrl) {
+    try {
+      await fs.access(DIST_DIR);
+      await fs.mkdir(DIST_PHOTOS_DIR, { recursive: true });
+      mirrorToDist = true;
+    } catch {
+      mirrorToDist = false;
+    }
   }
 
   const meta = await sharp(buffer).rotate().metadata();
@@ -107,8 +118,8 @@ export async function generatePhotographDerivatives(
     renderedByEdge.set(edge, {
       width: dims.width,
       height: dims.height,
-      avifUrl: `/photos/${avifName}`,
-      webpUrl: `/photos/${webpName}`,
+      avifUrl: buildPhotoUrl(avifName, cdnBaseUrl),
+      webpUrl: buildPhotoUrl(webpName, cdnBaseUrl),
     });
   }
 

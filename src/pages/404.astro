@@ -1,0 +1,29 @@
+---
+import AboutDialog from "../components/AboutDialog.astro";
+import TopBar from "../components/TopBar.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Not Found — art.dcesares.dev">
+  <TopBar showBackToGallery={true} />
+
+  <main id="main-content" class="gal-main" tabindex="-1">
+    <section class="mp-empty" aria-label="Page not found">
+      <h1 class="mp-empty__title">Photograph not found</h1>
+      <p class="mp-empty__body">
+        The frame you were looking for isn't in the gallery.
+      </p>
+      <a class="mp-button" href="/">Return to gallery</a>
+    </section>
+  </main>
+
+  <AboutDialog />
+
+  <script>
+    import { initGlobalChrome } from "../lib/gallery-controller";
+
+    document.addEventListener("astro:page-load", () => {
+      initGlobalChrome();
+    });
+  </script>
+</BaseLayout>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeLongEdgeDimensions } from "../src/lib/image-pipeline";
+import {
+  buildPhotoUrl,
+  computeLongEdgeDimensions,
+} from "../src/lib/image-pipeline";
 
 describe("computeLongEdgeDimensions", () => {
   it("caps portrait originals by longest edge so height never exceeds maxEdge", () => {
@@ -25,5 +28,25 @@ describe("computeLongEdgeDimensions", () => {
       width: 1024,
       height: 575,
     });
+  });
+});
+
+describe("buildPhotoUrl", () => {
+  it("returns local /photos/ path when CDN URL is unset or blank", () => {
+    expect(buildPhotoUrl("shot-abc-1280x720.avif")).toBe(
+      "/photos/shot-abc-1280x720.avif",
+    );
+    expect(buildPhotoUrl("shot-abc-1280x720.avif", "   ")).toBe(
+      "/photos/shot-abc-1280x720.avif",
+    );
+  });
+
+  it("returns R2 CDN URL with normalized trailing slash when CDN URL is set", () => {
+    expect(
+      buildPhotoUrl("shot-abc-1280x720.avif", "https://photos.dcesares.dev"),
+    ).toBe("https://photos.dcesares.dev/shot-abc-1280x720.avif");
+    expect(
+      buildPhotoUrl("shot-abc-1280x720.avif", "https://photos.dcesares.dev/"),
+    ).toBe("https://photos.dcesares.dev/shot-abc-1280x720.avif");
   });
 });

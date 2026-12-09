@@ -10,7 +10,9 @@
     "typecheck": "astro check && tsc --noEmit",
     "test": "vitest run",
     "scan:inbox": "node scripts/scan-inbox.ts",
-    "audit:catalog": "node scripts/scan-inbox.ts --audit"
+    "audit:catalog": "node scripts/scan-inbox.ts --audit",
+    "sync:r2": "node scripts/sync-r2.ts",
+    "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane-Palette#v2.2.0",

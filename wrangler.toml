@@ -1,0 +1,16 @@
+# Cloudflare Workers with Static Assets + R2 CDN for art.dcesares.dev
+# Deploy manually with `npm run deploy`, or connect Workers Builds (build: npm run build).
+name = "art-dcesares-dev"
+compatibility_date = "2026-05-11"
+
+routes = [
+  { pattern = "art.dcesares.dev", custom_domain = true }
+]
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"
+
+[[r2_buckets]]
+binding = "PHOTOS_BUCKET"
+bucket_name = "art-dcesares-photos"
