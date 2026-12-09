@@ -7,7 +7,6 @@ Each **Photograph** in the library consists of two co-located files in this fold
 
 ```yaml
 title: "Under the Umbrellas"
-image: "./prainha-umbrellas.jpg"
 filename: "prainha-umbrellas.jpg"
 caption: "Optional short story or note."
 location: "Saúde, Rio de Janeiro"

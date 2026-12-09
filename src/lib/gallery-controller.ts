@@ -4,6 +4,8 @@ const THEME_KEY = "art-dcesares-theme";
 const STATE_KEY = "art-dcesares-gallery-state";
 const STANDALONE_LABEL = "Standalone";
 
+let protectionBound = false;
+
 interface PersistedGalleryState {
   mode: ArrangementMode;
   density: GalleryDensity;
@@ -108,9 +110,9 @@ function formatModeLabel(mode: ArrangementMode): string {
 }
 
 export function initGlobalChrome(): void {
-  // 1. Quiet non-destructive image protection
-  if (!document.documentElement.dataset.protectionBound) {
-    document.documentElement.dataset.protectionBound = "true";
+  // 1. Quiet non-destructive image protection (bound once per JS module lifecycle)
+  if (!protectionBound) {
+    protectionBound = true;
     document.addEventListener("contextmenu", (event) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest("[data-protected-photo]")) {
@@ -219,6 +221,7 @@ export function initGallery(): void {
       );
     }
     wall!.setAttribute("data-density", state.density);
+    wall!.setAttribute("data-mode", state.mode);
     if (statusEl) {
       statusEl.textContent = `${allCards.length} photographs · ${formatModeLabel(state.mode)}`;
     }
@@ -299,6 +302,7 @@ export function initGallery(): void {
     wall!.append(fragment);
 
     if (useFlip) {
+      const movedCards: HTMLElement[] = [];
       for (const card of allCards) {
         const first = firstRects.get(card);
         if (!first) continue;
@@ -309,10 +313,24 @@ export function initGallery(): void {
 
         card.style.transition = "none";
         card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        movedCards.push(card);
+      }
 
+      if (movedCards.length > 0) {
+        void wall!.offsetHeight;
         requestAnimationFrame(() => {
-          card.style.transition = "transform 420ms cubic-bezier(0.23, 1, 0.32, 1)";
-          card.style.transform = "translate3d(0, 0, 0)";
+          for (const card of movedCards) {
+            card.style.transition = "transform 420ms cubic-bezier(0.23, 1, 0.32, 1)";
+            card.style.transform = "translate3d(0, 0, 0)";
+            card.addEventListener(
+              "transitionend",
+              () => {
+                card.style.transition = "";
+                card.style.transform = "";
+              },
+              { once: true },
+            );
+          }
         });
       }
     }

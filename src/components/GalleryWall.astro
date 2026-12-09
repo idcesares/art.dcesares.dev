@@ -1,5 +1,4 @@
 ---
-import { Picture } from "astro:assets";
 import type { Photograph } from "../lib/types";
 
 interface Props {
@@ -18,18 +17,18 @@ function getAspectCategory(width: number, height: number): string {
 
 {
   photographs.length === 0 ? (
-    <section class="mp-empty-state" aria-label="Empty gallery">
-      <h1 class="mp-empty-state__title">No photographs yet</h1>
-      <p class="mp-empty-state__body">
-        Add image and YAML metadata pairs to <code>src/content/photographs/</code>{" "}
-        to populate the gallery.
+    <section class="mp-empty" aria-label="Empty gallery">
+      <h1 class="mp-empty__title">No photographs yet</h1>
+      <p class="mp-empty__body">
+        Add Photograph and YAML metadata pairs to{" "}
+        <code>src/content/photographs/</code> to populate the gallery.
       </p>
     </section>
   ) : (
     <>
       <div class="gal-status-bar">
         <p class="gal-status-label" data-gallery-status aria-live="polite">
-          {photographs.length} photographs &middot; Shuffled
+          {photographs.length} photographs &middot; Curated
         </p>
       </div>
 
@@ -37,9 +36,10 @@ function getAspectCategory(width: number, height: number): string {
         class="gal-wall"
         data-gallery-wall
         data-density="editorial"
+        data-mode="curated"
         aria-label="Photography gallery"
       >
-        {photographs.map((photo, index) => {
+        {photographs.map((photo) => {
           const aspect = getAspectCategory(photo.image.width, photo.image.height);
           const dateKey =
             photo.technical.capturedAt ??
@@ -51,6 +51,10 @@ function getAspectCategory(width: number, height: number): string {
           const yearLabel =
             photo.technical.capturedAt?.slice(0, 4) ??
             (photo.editorial.year ? String(photo.editorial.year) : "");
+          const sizes =
+            aspect === "landscape"
+              ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
+              : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
 
           return (
             <figure
@@ -67,20 +71,30 @@ function getAspectCategory(width: number, height: number): string {
                 href={`/p/${photo.slug}`}
                 aria-label={`Inspect ${photo.editorial.title}`}
               >
-                <Picture
-                  src={photo.image}
-                  alt={photo.editorial.caption ?? photo.editorial.title}
-                  widths={[480, 960, 1440, 2000]}
-                  sizes="(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw"
-                  formats={["avif", "webp"]}
-                  quality={90}
-                  loading={index < 4 ? "eager" : "lazy"}
-                  decoding="async"
-                  class="gal-photo-img"
-                  data-protected-photo
-                  draggable="false"
-                  transition:name={`photo-${photo.slug}`}
-                />
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcset={photo.image.galleryAvifSrcset}
+                    sizes={sizes}
+                  />
+                  <source
+                    type="image/webp"
+                    srcset={photo.image.galleryWebpSrcset}
+                    sizes={sizes}
+                  />
+                  <img
+                    src={photo.image.fallbackSrc}
+                    alt={photo.editorial.caption ?? photo.editorial.title}
+                    width={photo.image.width}
+                    height={photo.image.height}
+                    loading="eager"
+                    decoding="async"
+                    class="gal-photo-img"
+                    data-protected-photo
+                    draggable="false"
+                    transition:name={`photo-${photo.slug}`}
+                  />
+                </picture>
               </a>
               <figcaption class="gal-photo-meta">
                 <span class="gal-photo-title">{photo.editorial.title}</span>

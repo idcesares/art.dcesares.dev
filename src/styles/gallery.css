@@ -42,7 +42,7 @@ body {
   gap: var(--space-3);
   color: var(--color-text-primary);
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: var(--text-body);
   letter-spacing: -0.01em;
 }
@@ -102,6 +102,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  text-decoration: none;
   transition: var(--transition-state);
 }
 
@@ -125,6 +126,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  text-decoration: none;
   transition: var(--transition-state);
 }
 
@@ -203,7 +205,7 @@ body {
 
 .gal-series-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
   font-weight: 400;
   color: var(--color-text-primary);
@@ -229,7 +231,7 @@ body {
     grid-column: span 2;
   }
 
-  .gal-wall[data-density="editorial"] {
+  .gal-wall[data-density="editorial"]:not([data-mode="series"]) {
     grid-auto-flow: dense;
   }
 }
@@ -270,8 +272,8 @@ body {
 }
 
 .gal-photo-title {
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
+  font-family: var(--font-serif);
+  font-size: var(--text-small);
   font-weight: 400;
   color: var(--color-text-primary);
   margin: 0;
@@ -299,34 +301,49 @@ body {
 
 /* ---------- Exhibition View (/p/[slug]) ---------- */
 .exh-shell {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   background-color: var(--color-bg-primary);
 }
 
 .exh-stage {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-4) var(--space-6);
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 
 .exh-figure {
   margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: 100%;
-  max-height: calc(100dvh - 136px);
+}
+
+.exh-figure picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
 }
 
 .exh-img {
   display: block;
   max-width: 100%;
-  max-height: calc(100dvh - 136px);
+  max-height: 100%;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -356,7 +373,7 @@ body {
 
 .exh-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: var(--text-h4);
   font-weight: 400;
   color: var(--color-text-primary);
@@ -397,6 +414,7 @@ body {
 .exh-drawer[data-open="true"] {
   transform: translateX(0);
   visibility: visible;
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s;
 }
 
 .exh-drawer-backdrop {
@@ -423,7 +441,7 @@ body {
 
 .exh-drawer-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
   font-weight: 400;
 }
@@ -515,7 +533,7 @@ body {
 
 .gal-dialog-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
   font-weight: 400;
 }
@@ -539,7 +557,7 @@ body {
   color: var(--color-human-text);
   text-decoration: underline;
   text-underline-offset: 3px;
-  font-size: var(--text-sm);
+  font-size: var(--text-small);
   font-weight: 500;
 }
 
@@ -558,7 +576,29 @@ body {
 
 @media (max-width: 639px) {
   .gal-topbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-3) var(--space-4);
+  }
+
+  .gal-topbar > .gal-topbar-actions:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .gal-topbar > .gal-topbar-actions:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  .gal-topbar > .gal-topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
   }
 
   .gal-brand-sub {
@@ -582,11 +622,6 @@ body {
   .exh-stage {
     padding: var(--space-3);
   }
-
-  .exh-figure,
-  .exh-img {
-    max-height: calc(100dvh - 168px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -597,5 +632,11 @@ body {
   .gal-pill-btn,
   .gal-icon-btn {
     transition: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

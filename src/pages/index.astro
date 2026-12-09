@@ -13,7 +13,7 @@ const initialPhotographs = arrangePhotographs(catalog, "curated");
 
 <BaseLayout title="art.dcesares.dev — Photography">
   <TopBar>
-    <ArrangementControls slot="controls" />
+    {initialPhotographs.length > 0 && <ArrangementControls slot="controls" />}
   </TopBar>
 
   <main id="main-content" class="gal-main">
@@ -24,6 +24,11 @@ const initialPhotographs = arrangePhotographs(catalog, "curated");
 
   <script>
     import { initGallery, initGlobalChrome } from "../lib/gallery-controller";
+
+    document.addEventListener("astro:after-swap", () => {
+      initGlobalChrome();
+      initGallery();
+    });
 
     document.addEventListener("astro:page-load", () => {
       initGlobalChrome();

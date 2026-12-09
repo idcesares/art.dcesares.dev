@@ -17,7 +17,15 @@ function makePhoto(
 ): Photograph {
   return {
     slug,
-    image: { src: `/${slug}.jpg`, width: 1000, height: 1000, format: "jpg" },
+    image: {
+      width: 1000,
+      height: 1000,
+      galleryAvifSrcset: `/${slug}.avif 1000w`,
+      galleryWebpSrcset: `/${slug}.webp 1000w`,
+      exhibitionAvifSrcset: `/${slug}.avif 1000w`,
+      exhibitionWebpSrcset: `/${slug}.webp 1000w`,
+      fallbackSrc: `/${slug}.webp`,
+    },
     editorial: {
       title: slug,
       tags: [],

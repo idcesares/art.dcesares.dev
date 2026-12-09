@@ -1,5 +1,3 @@
-import type { ImageMetadata } from "astro";
-
 export type ArrangementMode =
   | "shuffled"
   | "curated"
@@ -28,9 +26,19 @@ export interface EditorialMetadata {
   curatedOrder?: number;
 }
 
+export interface PhotographImage {
+  width: number;
+  height: number;
+  galleryAvifSrcset: string;
+  galleryWebpSrcset: string;
+  exhibitionAvifSrcset: string;
+  exhibitionWebpSrcset: string;
+  fallbackSrc: string;
+}
+
 export interface Photograph {
   slug: string;
-  image: ImageMetadata;
+  image: PhotographImage;
   editorial: EditorialMetadata;
   technical: TechnicalMetadata;
 }

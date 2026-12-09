@@ -15,19 +15,17 @@ const technicalOverridesSchema = z
 
 const photographs = defineCollection({
   loader: glob({ pattern: "**/*.yaml", base: "./src/content/photographs" }),
-  schema: ({ image }) =>
-    z.object({
-      title: z.string().min(1),
-      image: image(),
-      filename: z.string().min(1),
-      caption: z.string().optional(),
-      location: z.string().optional(),
-      year: z.number().int().min(1900).max(2100).optional(),
-      series: z.string().optional(),
-      tags: z.array(z.string()).default([]),
-      curatedOrder: z.number().int().positive().optional(),
-      technicalOverrides: technicalOverridesSchema,
-    }),
+  schema: z.object({
+    title: z.string().min(1),
+    filename: z.string().min(1),
+    caption: z.string().optional(),
+    location: z.string().optional(),
+    year: z.number().int().min(1900).max(2100).optional(),
+    series: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    curatedOrder: z.number().int().positive().optional(),
+    technicalOverrides: technicalOverridesSchema,
+  }),
 });
 
 export const collections = { photographs };

@@ -1,5 +1,4 @@
 ---
-import { Picture } from "astro:assets";
 import AboutDialog from "../../components/AboutDialog.astro";
 import MetadataPanel from "../../components/MetadataPanel.astro";
 import TopBar from "../../components/TopBar.astro";
@@ -54,20 +53,30 @@ const subtitle = [editorial.location, editorial.year].filter(Boolean).join(" · 
 
     <main id="main-content" class="exh-stage" data-exhibition-stage>
       <figure class="exh-figure">
-        <Picture
-          src={photograph.image}
-          alt={editorial.caption ?? editorial.title}
-          widths={[960, 1600, 2400]}
-          sizes="96vw"
-          formats={["avif", "webp"]}
-          quality={92}
-          loading="eager"
-          decoding="async"
-          class="exh-img"
-          data-protected-photo
-          draggable="false"
-          transition:name={`photo-${photograph.slug}`}
-        />
+        <picture>
+          <source
+            type="image/avif"
+            srcset={photograph.image.exhibitionAvifSrcset}
+            sizes="96vw"
+          />
+          <source
+            type="image/webp"
+            srcset={photograph.image.exhibitionWebpSrcset}
+            sizes="96vw"
+          />
+          <img
+            src={photograph.image.fallbackSrc}
+            alt={editorial.caption ?? editorial.title}
+            width={photograph.image.width}
+            height={photograph.image.height}
+            loading="eager"
+            decoding="async"
+            class="exh-img"
+            data-protected-photo
+            draggable="false"
+            transition:name={`photo-${photograph.slug}`}
+          />
+        </picture>
       </figure>
     </main>
 

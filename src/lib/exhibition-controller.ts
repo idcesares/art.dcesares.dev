@@ -1,16 +1,27 @@
 import { navigate } from "astro:transitions/client";
 
 let teardownCurrent: (() => void) | null = null;
+let swapTeardownBound = false;
 
-export function initExhibition(): void {
+function cleanupExhibition(): void {
   if (teardownCurrent) {
     teardownCurrent();
     teardownCurrent = null;
+  }
+}
+
+export function initExhibition(): void {
+  cleanupExhibition();
+
+  if (!swapTeardownBound) {
+    swapTeardownBound = true;
+    document.addEventListener("astro:before-swap", cleanupExhibition);
   }
 
   const stage = document.querySelector<HTMLElement>("[data-exhibition-stage]");
   if (!stage) return;
 
+  const shell = document.querySelector<HTMLElement>(".exh-shell");
   const drawer = document.querySelector<HTMLElement>("[data-metadata-drawer]");
   const backdrop = document.querySelector<HTMLElement>("[data-drawer-backdrop]");
   const toggleBtn = document.querySelector<HTMLButtonElement>("[data-drawer-toggle]");
@@ -24,8 +35,11 @@ export function initExhibition(): void {
     drawer.setAttribute("aria-hidden", String(!open));
     backdrop.setAttribute("data-open", String(open));
     toggleBtn?.setAttribute("aria-expanded", String(open));
+    if (shell) {
+      shell.inert = open;
+    }
     if (open) {
-      closeBtn?.focus();
+      requestAnimationFrame(() => closeBtn?.focus());
     } else {
       toggleBtn?.focus();
     }
@@ -111,6 +125,7 @@ export function initExhibition(): void {
   stage.addEventListener("touchend", onTouchEnd, { passive: true });
 
   teardownCurrent = () => {
+    if (shell) shell.inert = false;
     toggleBtn?.removeEventListener("click", onToggleClick);
     closeBtn?.removeEventListener("click", onCloseClick);
     backdrop?.removeEventListener("click", onBackdropClick);

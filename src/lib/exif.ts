@@ -16,7 +16,7 @@ export function formatShutterSpeed(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return "";
   }
-  if (seconds >= 1) {
+  if (seconds >= 0.6) {
     const rounded = Number(seconds.toFixed(1));
     return `${rounded}s`;
   }
@@ -40,7 +40,10 @@ function formatCamera(make?: string, model?: string): string | undefined {
 function formatDate(value?: Date | string): string | undefined {
   if (!value) return undefined;
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, "0");
+    const d = String(value.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
   }
   if (typeof value === "string" && value.trim()) {
     return value.trim().slice(0, 10);
