@@ -21,7 +21,7 @@ Move photographs from `inbox/` into `src/content/photographs/` with grounded **E
    - **Slug:** descriptive lowercase kebab-case (`a-z`, `0-9`, `-`), unique against `catalog.slugs`.
    - **Title:** 2–5 concrete words grounded in what is visible or stated in a **Context Note**.
    - **Caption:** one concise observational sentence describing the frame; treat **Context Notes** as ground truth and omit unestablished locations or dates.
-   - **Location & Year:** populate from **Context Notes** or EXIF `capturedAt`; omit if unknown.
+   - **Location & Year:** populate from **Context Notes**, EXIF `capturedAt`, or extracted GPS `technical.coordinates`; omit if unknown.
    - **Series:** assign an existing `catalog.series` name or a new series name when a **Context Note** or `subfolder` establishes one; omit for standalone works.
    - **Tags:** 2–5 focused lowercase kebab-case tags, reusing `catalog.tags` wherever they fit.
    - **Curated order:** assign sequential integers starting from `catalog.nextCuratedOrder`.

@@ -14,6 +14,7 @@ export interface TechnicalMetadata {
   shutterSpeed?: string;
   iso?: number;
   capturedAt?: string;
+  coordinates?: string;
 }
 
 export interface EditorialMetadata {

@@ -24,6 +24,9 @@ const technicalRows: Array<{ label: string; value: string }> = [
   technical.capturedAt
     ? { label: "Captured", value: technical.capturedAt }
     : null,
+  technical.coordinates
+    ? { label: "Coordinates", value: technical.coordinates }
+    : null,
 ].filter((row): row is { label: string; value: string } => row !== null);
 
 const editorialRows: Array<{ label: string; value: string }> = [

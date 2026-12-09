@@ -51,6 +51,23 @@ function formatDate(value?: Date | string): string | undefined {
   return undefined;
 }
 
+export function formatCoordinates(
+  latitude: number,
+  longitude: number,
+): string | undefined {
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  ) {
+    return undefined;
+  }
+  const latDir = latitude < 0 ? "S" : "N";
+  const lonDir = longitude < 0 ? "W" : "E";
+  return `${Math.abs(latitude).toFixed(4)}° ${latDir}, ${Math.abs(longitude).toFixed(4)}° ${lonDir}`;
+}
+
 function cleanMetadata(meta: Partial<TechnicalMetadata>): TechnicalMetadata {
   const result: TechnicalMetadata = {};
   if (meta.camera?.trim()) result.camera = meta.camera.trim();
@@ -62,6 +79,7 @@ function cleanMetadata(meta: Partial<TechnicalMetadata>): TechnicalMetadata {
     result.iso = Math.round(meta.iso);
   }
   if (meta.capturedAt?.trim()) result.capturedAt = meta.capturedAt.trim();
+  if (meta.coordinates?.trim()) result.coordinates = meta.coordinates.trim();
   return result;
 }
 
@@ -87,26 +105,43 @@ export async function extractTechnicalMetadata(
     raw = undefined;
   }
 
-  const parsed: Partial<TechnicalMetadata> = raw
-    ? {
-        camera: formatCamera(raw.Make, raw.Model),
-        lens: raw.LensModel,
-        focalLength:
-          typeof raw.FocalLength === "number" && raw.FocalLength > 0
-            ? `${Math.round(raw.FocalLength)}mm`
-            : undefined,
-        aperture:
-          typeof raw.FNumber === "number" && raw.FNumber > 0
-            ? `f/${Number(raw.FNumber.toFixed(1))}`
-            : undefined,
-        shutterSpeed:
-          typeof raw.ExposureTime === "number" && raw.ExposureTime > 0
-            ? formatShutterSpeed(raw.ExposureTime)
-            : undefined,
-        iso: typeof raw.ISO === "number" ? raw.ISO : undefined,
-        capturedAt: formatDate(raw.DateTimeOriginal),
-      }
-    : {};
+  let gps: { latitude?: number; longitude?: number } | undefined;
+  try {
+    gps = (await exifr.gps(buffer)) as
+      | { latitude?: number; longitude?: number }
+      | undefined;
+  } catch {
+    gps = undefined;
+  }
+
+  const coordinates =
+    typeof gps?.latitude === "number" && typeof gps?.longitude === "number"
+      ? formatCoordinates(gps.latitude, gps.longitude)
+      : undefined;
+
+  const parsed: Partial<TechnicalMetadata> = {
+    ...(raw
+      ? {
+          camera: formatCamera(raw.Make, raw.Model),
+          lens: raw.LensModel,
+          focalLength:
+            typeof raw.FocalLength === "number" && raw.FocalLength > 0
+              ? `${Math.round(raw.FocalLength)}mm`
+              : undefined,
+          aperture:
+            typeof raw.FNumber === "number" && raw.FNumber > 0
+              ? `f/${Number(raw.FNumber.toFixed(1))}`
+              : undefined,
+          shutterSpeed:
+            typeof raw.ExposureTime === "number" && raw.ExposureTime > 0
+              ? formatShutterSpeed(raw.ExposureTime)
+              : undefined,
+          iso: typeof raw.ISO === "number" ? raw.ISO : undefined,
+          capturedAt: formatDate(raw.DateTimeOriginal),
+        }
+      : {}),
+    coordinates,
+  };
 
   return cleanMetadata({
     ...parsed,

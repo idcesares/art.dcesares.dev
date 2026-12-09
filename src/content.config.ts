@@ -10,6 +10,7 @@ const technicalOverridesSchema = z
     shutterSpeed: z.string().optional(),
     iso: z.number().int().positive().optional(),
     capturedAt: z.string().optional(),
+    coordinates: z.string().optional(),
   })
   .optional();
 
