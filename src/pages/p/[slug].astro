@@ -51,7 +51,7 @@ const subtitle = [editorial.location, editorial.year].filter(Boolean).join(" · 
       </div>
     </TopBar>
 
-    <main id="main-content" class="exh-stage" data-exhibition-stage>
+    <main id="main-content" class="exh-stage" tabindex="-1" data-exhibition-stage>
       <figure class="exh-figure">
         <picture>
           <source
@@ -87,6 +87,7 @@ const subtitle = [editorial.location, editorial.year].filter(Boolean).join(" · 
       </div>
 
       <nav class="exh-nav" aria-label="Exhibition navigation">
+        <span class="exh-kbd-hint" aria-hidden="true">&larr;/&rarr; &middot; I &middot; Esc</span>
         {
           prevSlug && (
             <a

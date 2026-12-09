@@ -39,7 +39,7 @@ function getAspectCategory(width: number, height: number): string {
         data-mode="curated"
         aria-label="Photography gallery"
       >
-        {photographs.map((photo) => {
+        {photographs.map((photo, index) => {
           const aspect = getAspectCategory(photo.image.width, photo.image.height);
           const dateKey =
             photo.technical.capturedAt ??
@@ -55,10 +55,12 @@ function getAspectCategory(width: number, height: number): string {
             aspect === "landscape"
               ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
               : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
+          const staggerIndex = Math.min(index, 8);
 
           return (
             <figure
               class="gal-photo-card"
+              style={`--stagger-index: ${staggerIndex};`}
               data-photo-card
               data-slug={photo.slug}
               data-aspect={aspect}

@@ -5,6 +5,7 @@ const STATE_KEY = "art-dcesares-gallery-state";
 const STANDALONE_LABEL = "Standalone";
 
 let protectionBound = false;
+let hasCompletedInitialLoad = false;
 
 interface PersistedGalleryState {
   mode: ArrangementMode;
@@ -105,12 +106,11 @@ function formatModeLabel(mode: ArrangementMode): string {
     case "chronological":
       return "Chronological";
     case "series":
-      return "By Series";
+      return "Series";
   }
 }
 
 export function initGlobalChrome(): void {
-  // 1. Quiet non-destructive image protection (bound once per JS module lifecycle)
   if (!protectionBound) {
     protectionBound = true;
     document.addEventListener("contextmenu", (event) => {
@@ -127,7 +127,6 @@ export function initGlobalChrome(): void {
     });
   }
 
-  // 2. Theme toggle
   const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
   const themeLabel = document.querySelector<HTMLElement>("[data-theme-label]");
 
@@ -164,7 +163,6 @@ export function initGlobalChrome(): void {
     });
   }
 
-  // 3. About dialog
   const dialog = document.getElementById("about-dialog") as HTMLDialogElement | null;
   const openBtn = document.querySelector<HTMLButtonElement>("[data-about-open]");
   const closeBtn = document.querySelector<HTMLButtonElement>("[data-about-close]");
@@ -187,7 +185,7 @@ export function initGlobalChrome(): void {
   }
 }
 
-export function initGallery(): void {
+export function initGallery(options: { isSwap?: boolean } = {}): void {
   const wall = document.querySelector<HTMLElement>("[data-gallery-wall]");
   if (!wall) return;
 
@@ -227,21 +225,13 @@ export function initGallery(): void {
     }
   }
 
-  function renderLayout(animate: boolean): void {
-    const useFlip = animate && !prefersReducedMotion();
-    const firstRects = new Map<HTMLElement, DOMRect>();
-    if (useFlip) {
-      for (const card of allCards) {
-        firstRects.set(card, card.getBoundingClientRect());
-      }
-    }
-
-    // Clear existing series headings
+  function applyDomOrder(): void {
     wall!
       .querySelectorAll("[data-series-heading]")
       .forEach((heading) => heading.remove());
 
     const fragment = document.createDocumentFragment();
+    let visualIndex = 0;
 
     if (state.mode === "series") {
       const buckets = new Map<string, HTMLElement[]>();
@@ -282,6 +272,7 @@ export function initGallery(): void {
         header.append(title, count);
         fragment.append(header);
         for (const card of items) {
+          card.style.setProperty("--stagger-index", String(Math.min(visualIndex++, 8)));
           fragment.append(card);
         }
       }
@@ -294,45 +285,86 @@ export function initGallery(): void {
             : shuffleCards(allCards, state.seed);
 
       for (const card of ordered) {
+        card.style.setProperty("--stagger-index", String(Math.min(visualIndex++, 8)));
         fragment.append(card);
       }
     }
 
     updateControlsUI();
     wall!.append(fragment);
+  }
 
-    if (useFlip) {
-      const movedCards: HTMLElement[] = [];
+  function renderLayout(animate: boolean): void {
+    const shouldAnimate = animate && !prefersReducedMotion();
+
+    if (!shouldAnimate) {
+      applyDomOrder();
+      return;
+    }
+
+    // Prefer native View Transitions API for smooth compositor position+scale morphing
+    const startVT = (
+      document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      }
+    ).startViewTransition;
+
+    if (typeof startVT === "function") {
       for (const card of allCards) {
-        const first = firstRects.get(card);
-        if (!first) continue;
-        const last = card.getBoundingClientRect();
-        const dx = first.left - last.left;
-        const dy = first.top - last.top;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-
-        card.style.transition = "none";
-        card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        movedCards.push(card);
+        const slug = card.dataset.slug;
+        if (slug) {
+          card.style.viewTransitionName = `card-${slug}`;
+        }
       }
+      const transition = startVT.call(document, () => {
+        applyDomOrder();
+      });
+      transition.finished.finally(() => {
+        for (const card of allCards) {
+          card.style.viewTransitionName = "";
+        }
+      });
+      return;
+    }
 
-      if (movedCards.length > 0) {
-        void wall!.offsetHeight;
-        requestAnimationFrame(() => {
-          for (const card of movedCards) {
-            card.style.transition = "transform 420ms cubic-bezier(0.23, 1, 0.32, 1)";
-            card.style.transform = "translate3d(0, 0, 0)";
-            card.addEventListener(
-              "transitionend",
-              () => {
-                card.style.transition = "";
-                card.style.transform = "";
-              },
-              { once: true },
-            );
-          }
-        });
-      }
+    // Graceful FLIP fallback when View Transitions are unavailable
+    const firstRects = new Map<HTMLElement, DOMRect>();
+    for (const card of allCards) {
+      firstRects.set(card, card.getBoundingClientRect());
+    }
+
+    applyDomOrder();
+
+    const movedCards: HTMLElement[] = [];
+    for (const card of allCards) {
+      const first = firstRects.get(card);
+      if (!first) continue;
+      const last = card.getBoundingClientRect();
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+
+      card.style.transition = "none";
+      card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      movedCards.push(card);
+    }
+
+    if (movedCards.length > 0) {
+      void wall!.offsetHeight;
+      requestAnimationFrame(() => {
+        for (const card of movedCards) {
+          card.style.transition = "transform 400ms cubic-bezier(0.22, 1, 0.36, 1)";
+          card.style.transform = "translate3d(0, 0, 0)";
+          card.addEventListener(
+            "transitionend",
+            () => {
+              card.style.transition = "";
+              card.style.transform = "";
+            },
+            { once: true },
+          );
+        }
+      });
     }
   }
 
@@ -366,11 +398,27 @@ export function initGallery(): void {
       const nextSeed = Math.floor(Math.random() * 2147483647) || 1;
       state = { ...state, mode: "shuffled", seed: nextSeed };
       saveGalleryState(state);
+      if (!prefersReducedMotion()) {
+        reshuffleBtn.setAttribute("data-spinning", "true");
+        window.setTimeout(() => {
+          reshuffleBtn.removeAttribute("data-spinning");
+        }, 280);
+      }
       renderLayout(true);
     });
   }
 
-  // Initial render (no FLIP jump on first paint)
+  // Initial layout (staggered entrance only on true first load, never on View Transition return)
   saveGalleryState(state);
   renderLayout(false);
+
+  if (!hasCompletedInitialLoad && !options.isSwap && !prefersReducedMotion()) {
+    hasCompletedInitialLoad = true;
+    wall.setAttribute("data-entering", "true");
+    window.setTimeout(() => {
+      wall.removeAttribute("data-entering");
+    }, 750);
+  } else {
+    hasCompletedInitialLoad = true;
+  }
 }

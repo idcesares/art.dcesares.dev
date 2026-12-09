@@ -1,67 +1,117 @@
 ---
 ---
 
-<div class="gal-topbar-center" role="toolbar" aria-label="Gallery arrangement controls">
-  <div class="gal-pill-group" role="group" aria-label="Arrangement">
-    <button
-      type="button"
-      class="gal-pill-btn"
-      data-arrangement="shuffled"
-      aria-pressed="false"
-    >
-      Shuffled
-    </button>
-    <button
-      type="button"
-      class="gal-pill-btn"
-      data-arrangement="curated"
-      aria-pressed="true"
-    >
-      Curated
-    </button>
-    <button
-      type="button"
-      class="gal-pill-btn"
-      data-arrangement="chronological"
-      aria-pressed="false"
-    >
-      Chronological
-    </button>
-    <button
-      type="button"
-      class="gal-pill-btn"
-      data-arrangement="series"
-      aria-pressed="false"
-    >
-      Series
-    </button>
-  </div>
+<nav class="gal-dock-wrap" aria-label="Gallery arrangement controls">
+  <div class="gal-dock" role="toolbar" aria-label="Gallery controls">
+    <div class="gal-pill-group" role="group" aria-label="Arrangement">
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-arrangement="shuffled"
+        aria-pressed="false"
+      >
+        Shuffled
+      </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-arrangement="curated"
+        aria-pressed="true"
+      >
+        Curated
+      </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-arrangement="chronological"
+        aria-pressed="false"
+      >
+        Chronological
+      </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-arrangement="series"
+        aria-pressed="false"
+      >
+        Series
+      </button>
+    </div>
 
-  <button
-    type="button"
-    class="gal-icon-btn"
-    data-reshuffle
-    aria-label="Deal a fresh shuffled gallery arrangement"
-  >
-    Reshuffle
-  </button>
+    <span class="gal-dock-sep" aria-hidden="true"></span>
 
-  <div class="gal-pill-group" role="group" aria-label="Density">
     <button
       type="button"
-      class="gal-pill-btn"
-      data-density-btn="editorial"
-      aria-pressed="true"
+      class="gal-icon-btn"
+      data-reshuffle
+      aria-label="Deal a fresh shuffled gallery arrangement"
     >
-      Editorial
+      <svg
+        class="gal-icon-svg"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M2.5 5h2.2l5.6 6h3.2M11.8 9.2L13.5 11l-1.7 1.8M2.5 11h2.2l1.6-1.7M9.7 6.7L10.3 5h3.2M11.8 3.2L13.5 5l-1.7 1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>Reshuffle</span>
     </button>
-    <button
-      type="button"
-      class="gal-pill-btn"
-      data-density-btn="contact"
-      aria-pressed="false"
-    >
-      Contact
-    </button>
+
+    <span class="gal-dock-sep" aria-hidden="true"></span>
+
+    <div class="gal-pill-group" role="group" aria-label="Density">
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-density-btn="editorial"
+        aria-pressed="true"
+        aria-label="Editorial wall density"
+      >
+        <svg
+          class="gal-icon-svg"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          aria-hidden="true"
+        >
+          <rect x="2" y="2.5" width="7" height="5" />
+          <rect x="10.5" y="2.5" width="3.5" height="5" />
+          <rect x="2" y="9" width="4.5" height="4.5" />
+          <rect x="8" y="9" width="6" height="4.5" />
+        </svg>
+        <span>Editorial</span>
+      </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-density-btn="contact"
+        aria-pressed="false"
+        aria-label="Contact sheet density"
+      >
+        <svg
+          class="gal-icon-svg"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          aria-hidden="true"
+        >
+          <rect x="2" y="2.5" width="3" height="3" />
+          <rect x="6.5" y="2.5" width="3" height="3" />
+          <rect x="11" y="2.5" width="3" height="3" />
+          <rect x="2" y="7" width="3" height="3" />
+          <rect x="6.5" y="7" width="3" height="3" />
+          <rect x="11" y="7" width="3" height="3" />
+        </svg>
+        <span>Contact</span>
+      </button>
+    </div>
   </div>
-</div>
+</nav>

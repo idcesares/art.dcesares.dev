@@ -26,15 +26,23 @@ const monogramDark = fs.readFileSync(
     {
       showBackToGallery && (
         <a class="gal-icon-btn" href="/">
-          &larr; Gallery
+          <svg
+            class="gal-icon-svg"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Gallery</span>
         </a>
       )
     }
   </div>
 
-  <div class="gal-topbar-center">
-    <slot name="controls" />
-  </div>
+  <slot name="controls" />
 
   <div class="gal-topbar-actions">
     <button
@@ -44,6 +52,20 @@ const monogramDark = fs.readFileSync(
       aria-label="Toggle light or dark surface"
       aria-pressed="false"
     >
+      <svg
+        class="gal-icon-svg"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="3.2" />
+        <path
+          d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"
+          stroke-linecap="round"
+        />
+      </svg>
       <span data-theme-label>Light</span>
     </button>
     <button

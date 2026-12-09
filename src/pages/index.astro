@@ -12,12 +12,11 @@ const initialPhotographs = arrangePhotographs(catalog, "curated");
 ---
 
 <BaseLayout title="art.dcesares.dev — Photography">
-  <TopBar>
-    {initialPhotographs.length > 0 && <ArrangementControls slot="controls" />}
-  </TopBar>
+  <TopBar />
 
-  <main id="main-content" class="gal-main">
+  <main id="main-content" class="gal-main" tabindex="-1">
     <GalleryWall photographs={initialPhotographs} />
+    {initialPhotographs.length > 0 && <ArrangementControls />}
   </main>
 
   <AboutDialog />
@@ -27,12 +26,12 @@ const initialPhotographs = arrangePhotographs(catalog, "curated");
 
     document.addEventListener("astro:after-swap", () => {
       initGlobalChrome();
-      initGallery();
+      initGallery({ isSwap: true });
     });
 
     document.addEventListener("astro:page-load", () => {
       initGlobalChrome();
-      initGallery();
+      initGallery({ isSwap: false });
     });
   </script>
 </BaseLayout>
