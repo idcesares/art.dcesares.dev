@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import {
+  arrangePhotographs,
+  getAdjacentSlugs,
+  groupBySeries,
+} from "../src/lib/arrangements";
+import type { Photograph } from "../src/lib/types";
+
+function makePhoto(
+  slug: string,
+  overrides: {
+    curatedOrder?: number;
+    series?: string;
+    year?: number;
+    capturedAt?: string;
+  } = {},
+): Photograph {
+  return {
+    slug,
+    image: { src: `/${slug}.jpg`, width: 1000, height: 1000, format: "jpg" },
+    editorial: {
+      title: slug,
+      tags: [],
+      curatedOrder: overrides.curatedOrder,
+      series: overrides.series,
+      year: overrides.year,
+    },
+    technical: {
+      capturedAt: overrides.capturedAt,
+    },
+  };
+}
+
+const SAMPLE: Photograph[] = [
+  makePhoto("alpha", { curatedOrder: 3, series: "Saúde", capturedAt: "2026-03-10" }),
+  makePhoto("beta", { curatedOrder: 1, series: "Saúde", capturedAt: "2026-05-01" }),
+  makePhoto("gamma", { year: 2025 }),
+  makePhoto("delta", { curatedOrder: 2, series: "Lapa", capturedAt: "2026-04-15" }),
+  makePhoto("epsilon", { year: 2026 }),
+];
+
+describe("arrangePhotographs", () => {
+  it("shuffled with a fixed seed is deterministic and does not mutate input", () => {
+    const originalSlugs = SAMPLE.map((p) => p.slug);
+    const run1 = arrangePhotographs(SAMPLE, "shuffled", 42).map((p) => p.slug);
+    const run2 = arrangePhotographs(SAMPLE, "shuffled", 42).map((p) => p.slug);
+    const run3 = arrangePhotographs(SAMPLE, "shuffled", 999).map((p) => p.slug);
+
+    expect(run1).toEqual(run2);
+    expect(run1).not.toEqual(run3);
+    expect(SAMPLE.map((p) => p.slug)).toEqual(originalSlugs);
+    expect([...run1].sort()).toEqual([...originalSlugs].sort());
+  });
+
+  it("curated sorts by curatedOrder ascending with unranked items after", () => {
+    const slugs = arrangePhotographs(SAMPLE, "curated").map((p) => p.slug);
+    expect(slugs).toEqual(["beta", "delta", "alpha", "epsilon", "gamma"]);
+  });
+
+  it("chronological sorts newest capture date or year first", () => {
+    const slugs = arrangePhotographs(SAMPLE, "chronological").map((p) => p.slug);
+    expect(slugs).toEqual(["beta", "delta", "alpha", "epsilon", "gamma"]);
+  });
+
+  it("series groups named series in order and places standalone works last", () => {
+    const slugs = arrangePhotographs(SAMPLE, "series").map((p) => p.slug);
+    expect(slugs).toEqual(["beta", "alpha", "delta", "epsilon", "gamma"]);
+  });
+});
+
+describe("groupBySeries", () => {
+  it("groups named series and collects ungrouped photographs under Standalone", () => {
+    const groups = groupBySeries(SAMPLE);
+    expect(groups.map((g) => g.name)).toEqual(["Saúde", "Lapa", "Standalone"]);
+    expect(groups[0].photographs.map((p) => p.slug)).toEqual(["beta", "alpha"]);
+    expect(groups[1].photographs.map((p) => p.slug)).toEqual(["delta"]);
+    expect(groups[2].photographs.map((p) => p.slug)).toEqual(["epsilon", "gamma"]);
+  });
+
+  it("handles an empty catalog cleanly", () => {
+    expect(groupBySeries([])).toEqual([]);
+  });
+});
+
+describe("getAdjacentSlugs", () => {
+  it("wraps around for first and last items", () => {
+    const ordered = arrangePhotographs(SAMPLE, "curated");
+    expect(getAdjacentSlugs(ordered, "beta")).toEqual({
+      prev: "gamma",
+      next: "delta",
+    });
+    expect(getAdjacentSlugs(ordered, "gamma")).toEqual({
+      prev: "epsilon",
+      next: "beta",
+    });
+  });
+
+  it("returns nulls for single-item or missing slug", () => {
+    expect(getAdjacentSlugs([SAMPLE[0]], "alpha")).toEqual({
+      prev: null,
+      next: null,
+    });
+    expect(getAdjacentSlugs(SAMPLE, "nonexistent")).toEqual({
+      prev: null,
+      next: null,
+    });
+  });
+});
