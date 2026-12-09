@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build & Astro output
+dist/
+.astro/
+.vercel/
+
+# Superpowers scratch
+.superpowers/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
