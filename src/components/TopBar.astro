@@ -1,0 +1,50 @@
+---
+import monogramDark from "@idcesares/the-membrane-palette/brand/idcesares-icon-monogram-dark.svg?raw";
+
+interface Props {
+  showBackToGallery?: boolean;
+}
+
+const { showBackToGallery = false } = Astro.props;
+---
+
+<header class="gal-topbar">
+  <div class="gal-topbar-actions">
+    <a class="gal-brand" href="/" aria-label="art.dcesares.dev — Gallery home">
+      <span class="gal-brand-mark" aria-hidden="true" set:html={monogramDark} />
+      <span>art.dcesares.dev</span>
+      <span class="gal-brand-sub">Photography</span>
+    </a>
+    {
+      showBackToGallery && (
+        <a class="gal-icon-btn" href="/">
+          &larr; Gallery
+        </a>
+      )
+    }
+  </div>
+
+  <div class="gal-topbar-center">
+    <slot name="controls" />
+  </div>
+
+  <div class="gal-topbar-actions">
+    <button
+      type="button"
+      class="gal-icon-btn"
+      data-theme-toggle
+      aria-label="Toggle light or dark surface"
+      aria-pressed="false"
+    >
+      <span data-theme-label>Light</span>
+    </button>
+    <button
+      type="button"
+      class="gal-icon-btn"
+      data-about-open
+      aria-haspopup="dialog"
+    >
+      About
+    </button>
+  </div>
+</header>
