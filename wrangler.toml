@@ -1,6 +1,9 @@
-# Cloudflare Workers with Static Assets + R2 CDN for art.dcesares.dev
-# Deploy manually with `npm run deploy`, or connect Workers Builds (build: npm run build).
+# Cloudflare Workers with Static Assets + Edge-Gated Private R2 Media Proxy
+# Deploy with `npm run deploy`. Static files in dist/ are served directly;
+# /media/* requests invoke worker/index.ts to enforce same-origin image gating
+# against the private R2 bucket `art-dcesares-photos`.
 name = "art-dcesares-dev"
+main = "worker/index.ts"
 compatibility_date = "2026-05-11"
 
 routes = [
@@ -9,6 +12,7 @@ routes = [
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "404-page"
 
 [[r2_buckets]]

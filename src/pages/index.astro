@@ -22,7 +22,7 @@ const jsonLd = buildWebsiteJsonLd(siteBase, initialPhotographs);
   ogImage={
     cover
       ? {
-          url: cover.image.fallbackSrc,
+          url: cover.image.ogSrc,
           width: cover.image.width,
           height: cover.image.height,
           alt: cover.editorial.caption ?? cover.editorial.title,

@@ -19,8 +19,9 @@ const SAMPLE_PHOTOS: Photograph[] = [
       galleryAvifSrcset: "https://photos.dcesares.dev/prainha.avif 575w",
       galleryWebpSrcset: "https://photos.dcesares.dev/prainha.webp 575w",
       exhibitionAvifSrcset: "https://photos.dcesares.dev/prainha.avif 575w",
-      exhibitionWebpSrcset: "https://photos.dcesares.dev/prainha.webp 575w",
-      fallbackSrc: "https://photos.dcesares.dev/prainha.webp",
+      exhibitionWebpSrcset: "/media/a9f3e2c18b407d12.webp 575w",
+      fallbackSrc: "/media/a9f3e2c18b407d12.webp",
+      ogSrc: "/media/og/a9f3e2c18b407d12.webp",
     },
     editorial: {
       title: "Under the Umbrellas",
@@ -59,7 +60,7 @@ describe("SEO JSON-LD builders", () => {
     const ld = buildPhotographJsonLd("https://art.dcesares.dev", SAMPLE_PHOTOS[0]);
     expect(ld["@type"]).toBe("Photograph");
     expect(ld.name).toBe("Under the Umbrellas");
-    expect(ld.contentUrl).toBe("https://photos.dcesares.dev/prainha.webp");
+    expect(ld.contentUrl).toBe("https://art.dcesares.dev/media/og/a9f3e2c18b407d12.webp");
     expect(ld.creator.url).toBe("https://dcesares.dev");
   });
 

@@ -70,7 +70,7 @@ export function buildWebsiteJsonLd(
         description: `Exploratory photography showcase by ${AUTHOR_NAME}, ${AUTHOR_MOTTO}.`,
         creator: { "@id": `${MAIN_SITE_URL}/#person` },
         ...(cover
-          ? { image: resolveAbsoluteUrl(base, cover.image.fallbackSrc) }
+          ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
           : {}),
         numberOfItems: ordered.length,
       },
@@ -81,7 +81,7 @@ export function buildWebsiteJsonLd(
 export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
   const base = siteUrl.replace(/\/+$/, "");
   const pageUrl = `${base}/p/${photo.slug}`;
-  const imageUrl = resolveAbsoluteUrl(base, photo.image.fallbackSrc);
+  const imageUrl = resolveAbsoluteUrl(base, photo.image.ogSrc);
 
   return {
     "@context": "https://schema.org",
@@ -140,7 +140,7 @@ export function buildSeriesJsonLd(
     isPartOf: { "@id": `${base}/#website` },
     creator: buildPersonEntity(),
     ...(cover
-      ? { image: resolveAbsoluteUrl(base, cover.image.fallbackSrc) }
+      ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
       : {}),
     mainEntity: {
       "@type": "ItemList",

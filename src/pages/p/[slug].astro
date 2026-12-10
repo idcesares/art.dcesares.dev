@@ -47,7 +47,7 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
   canonicalPath={`/p/${photograph.slug}`}
   ogType="article"
   ogImage={{
-    url: photograph.image.fallbackSrc,
+    url: photograph.image.ogSrc,
     width: photograph.image.width,
     height: photograph.image.height,
     alt: editorial.caption ?? editorial.title,

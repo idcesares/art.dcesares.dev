@@ -50,7 +50,7 @@ function getAspectCategory(width: number, height: number): string {
   ogImage={
     cover
       ? {
-          url: cover.image.fallbackSrc,
+          url: cover.image.ogSrc,
           width: cover.image.width,
           height: cover.image.height,
           alt: `${seriesName} — ${cover.editorial.title}`,

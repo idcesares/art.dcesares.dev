@@ -18,6 +18,7 @@ const PHOTOS: Photograph[] = [
       exhibitionAvifSrcset: "/mural.avif 1024w",
       exhibitionWebpSrcset: "/mural.webp 1024w",
       fallbackSrc: "/mural.webp",
+      ogSrc: "/og-mural.webp",
     },
     editorial: {
       title: "Conceição Evaristo",
@@ -42,6 +43,7 @@ const PHOTOS: Photograph[] = [
       exhibitionAvifSrcset: "/samba.avif 1024w",
       exhibitionWebpSrcset: "/samba.webp 1024w",
       fallbackSrc: "/samba.webp",
+      ogSrc: "/og-samba.webp",
     },
     editorial: {
       title: "Bafo da Prainha",

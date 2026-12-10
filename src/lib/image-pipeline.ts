@@ -6,6 +6,7 @@ import type { PhotographImage } from "./types";
 
 const GALLERY_EDGES = [640, 1280, 1920] as const;
 const EXHIBITION_EDGES = [1280, 1920, 2400] as const;
+const OG_MAX_EDGE = 800;
 
 const PUBLIC_PHOTOS_DIR = path.resolve("public/photos");
 const DIST_DIR = path.resolve("dist");
@@ -17,6 +18,20 @@ export function buildPhotoUrl(filename: string, cdnBaseUrl?: string): string {
     return `${cleaned}/${filename}`;
   }
   return `/photos/${filename}`;
+}
+
+export function buildOgPhotoUrl(
+  opaqueHash: string,
+  cdnBaseUrl?: string,
+): string {
+  const cleaned = cdnBaseUrl?.trim().replace(/\/+$/, "");
+  if (cleaned === "/media") {
+    return `/media/og/${opaqueHash}.webp`;
+  }
+  if (cleaned) {
+    return `${cleaned}/og-${opaqueHash}.webp`;
+  }
+  return `/photos/og-${opaqueHash}.webp`;
 }
 
 export function computeLongEdgeDimensions(
@@ -33,6 +48,10 @@ export function computeLongEdgeDimensions(
     width: Math.round(width * scale),
     height: Math.round(height * scale),
   };
+}
+
+function opaqueId(seed: string): string {
+  return crypto.createHash("sha256").update(seed).digest("hex").slice(0, 16);
 }
 
 async function ensureDerivative(
@@ -85,7 +104,7 @@ export async function generatePhotographDerivatives(
   const meta = await sharp(buffer).rotate().metadata();
   const origWidth = meta.width ?? 1000;
   const origHeight = meta.height ?? 1000;
-  const hash = crypto.createHash("sha256").update(buffer).digest("hex").slice(0, 10);
+  const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
 
   const uniqueEdges = Array.from(new Set([...GALLERY_EDGES, ...EXHIBITION_EDGES]));
   const renderedByEdge = new Map<
@@ -95,9 +114,9 @@ export async function generatePhotographDerivatives(
 
   for (const edge of uniqueEdges) {
     const dims = computeLongEdgeDimensions(origWidth, origHeight, edge);
-    const key = `${slug}-${hash}-${dims.width}x${dims.height}`;
-    const avifName = `${key}.avif`;
-    const webpName = `${key}.webp`;
+    const id = opaqueId(`${slug}:${contentHash}:${dims.width}x${dims.height}`);
+    const avifName = `${id}.avif`;
+    const webpName = `${id}.webp`;
     const quality = edge >= 2400 ? 92 : 90;
 
     const avifPublic = path.join(PUBLIC_PHOTOS_DIR, avifName);
@@ -121,6 +140,16 @@ export async function generatePhotographDerivatives(
       avifUrl: buildPhotoUrl(avifName, cdnBaseUrl),
       webpUrl: buildPhotoUrl(webpName, cdnBaseUrl),
     });
+  }
+
+  // Generate modest 800px WebP preview for social Open Graph cards
+  const ogDims = computeLongEdgeDimensions(origWidth, origHeight, OG_MAX_EDGE);
+  const ogHash = opaqueId(`og:${slug}:${contentHash}`);
+  const ogFilename = `og-${ogHash}.webp`;
+  const ogPublic = path.join(PUBLIC_PHOTOS_DIR, ogFilename);
+  await ensureDerivative(buffer, ogPublic, ogDims, "webp", 82);
+  if (mirrorToDist) {
+    await fs.copyFile(ogPublic, path.join(DIST_PHOTOS_DIR, ogFilename));
   }
 
   function buildSrcset(
@@ -149,5 +178,6 @@ export async function generatePhotographDerivatives(
     exhibitionAvifSrcset: buildSrcset(EXHIBITION_EDGES, "avifUrl"),
     exhibitionWebpSrcset: buildSrcset(EXHIBITION_EDGES, "webpUrl"),
     fallbackSrc: fallbackItem.webpUrl,
+    ogSrc: buildOgPhotoUrl(ogHash, cdnBaseUrl),
   };
 }
