@@ -196,13 +196,13 @@ export function initSearchPalette(): void {
     }
   }
 
-  async function openSearch(): Promise<void> {
+  async function openSearch(initialQuery = ""): Promise<void> {
     const data = await ensureSearchIndex();
     shuffledInitialTags = shuffleTags(
       data.tags,
       Math.floor(Math.random() * 2147483647) || 1,
     );
-    if (input) input.value = "";
+    if (input) input.value = initialQuery;
     if (!dialog!.open) {
       dialog!.showModal();
     }
@@ -214,6 +214,25 @@ export function initSearchPalette(): void {
     openBtn.dataset.bound = "true";
     openBtn.addEventListener("click", () => {
       void openSearch();
+    });
+  }
+
+  const tagTriggers = document.querySelectorAll<HTMLButtonElement>("[data-search-tag]");
+  for (const trigger of tagTriggers) {
+    if (trigger.dataset.bound) continue;
+    trigger.dataset.bound = "true";
+    trigger.addEventListener("click", () => {
+      const tag = trigger.dataset.searchTag?.trim();
+      if (!tag) return;
+      // Close metadata drawer cleanly if open before opening search
+      const closeDrawerBtn = document.querySelector<HTMLButtonElement>(
+        "[data-drawer-close]",
+      );
+      const drawer = document.querySelector<HTMLElement>("[data-metadata-drawer]");
+      if (drawer?.getAttribute("data-open") === "true") {
+        closeDrawerBtn?.click();
+      }
+      void openSearch(tag);
     });
   }
 

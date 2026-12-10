@@ -1,4 +1,5 @@
 ---
+import { slugifySeries } from "../lib/seo";
 import type { Photograph } from "../lib/types";
 
 interface Props {
@@ -6,7 +7,37 @@ interface Props {
 }
 
 const { photograph } = Astro.props;
-const { editorial, technical } = photograph;
+const { editorial, technical, image } = photograph;
+
+function describeFrame(width: number, height: number): string {
+  const ratio = width / height;
+  const orientation =
+    ratio > 1.05 ? "Landscape" : ratio < 0.95 ? "Portrait" : "Square";
+
+  const knownRatios: Array<[number, string]> = [
+    [16 / 9, "16:9"],
+    [9 / 16, "9:16"],
+    [3 / 2, "3:2"],
+    [2 / 3, "2:3"],
+    [4 / 3, "4:3"],
+    [3 / 4, "3:4"],
+    [5 / 4, "5:4"],
+    [4 / 5, "4:5"],
+    [1, "1:1"],
+  ];
+
+  let bestLabel = `${width}:${height}`;
+  let minDiff = 0.04;
+  for (const [target, label] of knownRatios) {
+    const diff = Math.abs(ratio - target);
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestLabel = label;
+    }
+  }
+
+  return `${orientation} · ${bestLabel}`;
+}
 
 const technicalRows: Array<{ label: string; value: string }> = [
   technical.camera ? { label: "Camera", value: technical.camera } : null,
@@ -27,16 +58,14 @@ const technicalRows: Array<{ label: string; value: string }> = [
   technical.coordinates
     ? { label: "Coordinates", value: technical.coordinates }
     : null,
+  { label: "Frame", value: describeFrame(image.width, image.height) },
+  { label: "Dimensions", value: `${image.width} × ${image.height} px` },
+  { label: "Delivery", value: "AVIF / WebP" },
 ].filter((row): row is { label: string; value: string } => row !== null);
 
-const editorialRows: Array<{ label: string; value: string }> = [
-  editorial.series ? { label: "Series", value: editorial.series } : null,
-  editorial.location ? { label: "Location", value: editorial.location } : null,
-  editorial.year ? { label: "Year", value: String(editorial.year) } : null,
-  editorial.tags.length > 0
-    ? { label: "Tags", value: editorial.tags.join(", ") }
-    : null,
-].filter((row): row is { label: string; value: string } => row !== null);
+const seriesHref = editorial.series
+  ? `/series/${slugifySeries(editorial.series)}`
+  : null;
 ---
 
 <div class="exh-drawer-backdrop" data-drawer-backdrop data-open="false"></div>
@@ -63,37 +92,70 @@ const editorialRows: Array<{ label: string; value: string }> = [
 
   {editorial.caption && <p class="exh-caption">{editorial.caption}</p>}
 
-  {
-    editorialRows.length > 0 && (
-      <section class="exh-meta-section" aria-label="Editorial metadata">
-        <h3 class="exh-meta-heading">Editorial</h3>
-        <dl class="exh-meta-list">
-          {editorialRows.map((row) => (
-            <>
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </>
-          ))}
-        </dl>
-      </section>
-    )
-  }
+  <section class="exh-meta-section" aria-label="Editorial metadata">
+    <h3 class="exh-meta-heading">Editorial</h3>
+    <dl class="exh-meta-list">
+      {
+        editorial.series && seriesHref && (
+          <>
+            <dt>Series</dt>
+            <dd>
+              <a class="exh-series-link" href={seriesHref}>
+                {editorial.series}
+              </a>
+            </dd>
+          </>
+        )
+      }
+      {
+        editorial.location && (
+          <>
+            <dt>Location</dt>
+            <dd>{editorial.location}</dd>
+          </>
+        )
+      }
+      {
+        editorial.year && (
+          <>
+            <dt>Year</dt>
+            <dd>{editorial.year}</dd>
+          </>
+        )
+      }
+    </dl>
 
-  {
-    technicalRows.length > 0 && (
-      <section class="exh-meta-section" aria-label="Technical metadata">
-        <h3 class="exh-meta-heading">Technical</h3>
-        <dl class="exh-meta-list">
-          {technicalRows.map((row) => (
-            <>
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </>
+    {
+      editorial.tags.length > 0 && (
+        <div class="exh-tags-wrap" aria-label="Search by tag">
+          {editorial.tags.map((tag) => (
+            <button
+              type="button"
+              class="gal-tag-chip"
+              data-search-tag={tag}
+              aria-label={`Search photographs tagged ${tag}`}
+            >
+              #{tag}
+            </button>
           ))}
-        </dl>
-      </section>
-    )
-  }
+        </div>
+      )
+    }
+  </section>
+
+  <section class="exh-meta-section" aria-label="Technical metadata">
+    <h3 class="exh-meta-heading">Technical</h3>
+    <dl class="exh-meta-list">
+      {
+        technicalRows.map((row) => (
+          <>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </>
+        ))
+      }
+    </dl>
+  </section>
 
   <p class="exh-copyright">
     &copy; {editorial.year ?? 2026} Isaac D'Césares. All rights reserved.

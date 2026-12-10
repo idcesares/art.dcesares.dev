@@ -852,6 +852,19 @@ body {
   word-break: break-word;
 }
 
+.exh-series-link {
+  color: var(--color-human-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.exh-tags-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
 .exh-copyright {
   margin-top: auto;
   padding-top: var(--space-4);
