@@ -16,8 +16,9 @@ const initialPhotographs = arrangePhotographs(catalog, "curated");
 
   <main id="main-content" class="gal-main" tabindex="-1">
     <GalleryWall photographs={initialPhotographs} />
-    {initialPhotographs.length > 0 && <ArrangementControls />}
   </main>
+
+  {initialPhotographs.length > 0 && <ArrangementControls />}
 
   <AboutDialog />
 

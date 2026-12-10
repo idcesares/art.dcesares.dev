@@ -16,16 +16,11 @@ const monogramDark = fs.readFileSync(
 );
 ---
 
-<header class="gal-topbar">
-  <div class="gal-topbar-actions">
-    <a class="gal-brand" href="/" aria-label="art.dcesares.dev — Gallery home">
-      <span class="gal-brand-mark" aria-hidden="true" set:html={monogramDark} />
-      <span>art.dcesares.dev</span>
-      <span class="gal-brand-sub">Photography</span>
-    </a>
+<header class="gal-topbar" data-exhibition-bar={showBackToGallery ? "true" : undefined}>
+  <div class="gal-topbar-left">
     {
-      showBackToGallery && (
-        <a class="gal-icon-btn" href="/">
+      showBackToGallery ? (
+        <a class="gal-icon-btn" href="/" aria-label="Return to gallery">
           <svg
             class="gal-icon-svg"
             viewBox="0 0 16 16"
@@ -34,17 +29,28 @@ const monogramDark = fs.readFileSync(
             stroke-width="1.5"
             aria-hidden="true"
           >
-            <path d="M10.5 3.5L6 8l4.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M10.5 3.5L6 8l4.5 4.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
           <span>Gallery</span>
+        </a>
+      ) : (
+        <a class="gal-brand" href="/" aria-label="art.dcesares.dev — Gallery home">
+          <span class="gal-brand-mark" aria-hidden="true" set:html={monogramDark} />
+          <span class="gal-brand-name">art.dcesares.dev</span>
         </a>
       )
     }
   </div>
 
-  <slot name="controls" />
+  <div class="gal-topbar-center">
+    <slot name="controls" />
+  </div>
 
-  <div class="gal-topbar-actions">
+  <div class="gal-topbar-right">
     <button
       type="button"
       class="gal-icon-btn"
@@ -66,7 +72,7 @@ const monogramDark = fs.readFileSync(
           stroke-linecap="round"
         />
       </svg>
-      <span data-theme-label>Light</span>
+      <span class="gal-btn-text" data-theme-label>Light</span>
     </button>
     <button
       type="button"
@@ -74,7 +80,7 @@ const monogramDark = fs.readFileSync(
       data-about-open
       aria-haspopup="dialog"
     >
-      About
+      <span>About</span>
     </button>
   </div>
 </header>

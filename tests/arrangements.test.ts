@@ -77,9 +77,9 @@ describe("arrangePhotographs", () => {
 });
 
 describe("groupBySeries", () => {
-  it("groups named series and collects ungrouped photographs under Standalone", () => {
+  it("groups named series and collects ungrouped photographs under Unseriesed", () => {
     const groups = groupBySeries(SAMPLE);
-    expect(groups.map((g) => g.name)).toEqual(["Saúde", "Lapa", "Standalone"]);
+    expect(groups.map((g) => g.name)).toEqual(["Saúde", "Lapa", "Unseriesed"]);
     expect(groups[0].photographs.map((p) => p.slug)).toEqual(["beta", "alpha"]);
     expect(groups[1].photographs.map((p) => p.slug)).toEqual(["delta"]);
     expect(groups[2].photographs.map((p) => p.slug)).toEqual(["epsilon", "gamma"]);

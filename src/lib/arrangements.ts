@@ -1,6 +1,6 @@
 import type { ArrangementMode, Photograph, SeriesGroup } from "./types";
 
-const STANDALONE_SERIES_NAME = "Standalone";
+const STANDALONE_SERIES_NAME = "Unseriesed";
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;

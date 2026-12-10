@@ -2,7 +2,7 @@ import type { ArrangementMode, GalleryDensity } from "./types";
 
 const THEME_KEY = "art-dcesares-theme";
 const STATE_KEY = "art-dcesares-gallery-state";
-const STANDALONE_LABEL = "Standalone";
+const UNSERIESED_LABEL = "Unseriesed";
 
 let protectionBound = false;
 let hasCompletedInitialLoad = false;
@@ -11,6 +11,7 @@ interface PersistedGalleryState {
   mode: ArrangementMode;
   density: GalleryDensity;
   seed: number;
+  activeSeries: string | null;
 }
 
 function mulberry32(seed: number): () => number {
@@ -33,7 +34,12 @@ function readGalleryState(): PersistedGalleryState {
   try {
     const raw = sessionStorage.getItem(STATE_KEY);
     if (!raw) {
-      return { mode: "shuffled", density: "editorial", seed: freshSeed };
+      return {
+        mode: "shuffled",
+        density: "editorial",
+        seed: freshSeed,
+        activeSeries: null,
+      };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedGalleryState>;
     const mode: ArrangementMode =
@@ -49,9 +55,18 @@ function readGalleryState(): PersistedGalleryState {
       typeof parsed.seed === "number" && Number.isFinite(parsed.seed)
         ? parsed.seed
         : freshSeed;
-    return { mode, density, seed };
+    const activeSeries =
+      typeof parsed.activeSeries === "string" && parsed.activeSeries.trim()
+        ? parsed.activeSeries
+        : null;
+    return { mode, density, seed, activeSeries };
   } catch {
-    return { mode: "shuffled", density: "editorial", seed: freshSeed };
+    return {
+      mode: "shuffled",
+      density: "editorial",
+      seed: freshSeed,
+      activeSeries: null,
+    };
   }
 }
 
@@ -108,6 +123,69 @@ function formatModeLabel(mode: ArrangementMode): string {
     case "series":
       return "Series";
   }
+}
+
+function groupCardsBySeries(cards: HTMLElement[]): Array<{
+  name: string;
+  isUnseriesed: boolean;
+  items: HTMLElement[];
+  years: string;
+}> {
+  const buckets = new Map<string, HTMLElement[]>();
+  const unseriesed: HTMLElement[] = [];
+
+  for (const card of cards) {
+    const seriesName = card.dataset.series?.trim();
+    if (seriesName) {
+      const list = buckets.get(seriesName) ?? [];
+      list.push(card);
+      buckets.set(seriesName, list);
+    } else {
+      unseriesed.push(card);
+    }
+  }
+
+  function extractYearSpan(items: HTMLElement[]): string {
+    const years = Array.from(
+      new Set(
+        items
+          .map((c) => (c.dataset.date ?? "").slice(0, 4))
+          .filter((y) => y && y !== "0000"),
+      ),
+    ).sort();
+    if (years.length === 0) return "";
+    if (years.length === 1) return years[0];
+    return `${years[0]}–${years[years.length - 1]}`;
+  }
+
+  const groups: Array<{
+    name: string;
+    isUnseriesed: boolean;
+    items: HTMLElement[];
+    years: string;
+  }> = [];
+
+  for (const [name, items] of buckets.entries()) {
+    const sorted = [...items].sort(compareCardsCurated);
+    groups.push({
+      name,
+      isUnseriesed: false,
+      items: sorted,
+      years: extractYearSpan(sorted),
+    });
+  }
+
+  if (unseriesed.length > 0) {
+    const sorted = [...unseriesed].sort(compareCardsCurated);
+    groups.push({
+      name: UNSERIESED_LABEL,
+      isUnseriesed: true,
+      items: sorted,
+      years: extractYearSpan(sorted),
+    });
+  }
+
+  return groups;
 }
 
 export function initGlobalChrome(): void {
@@ -189,6 +267,14 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   const wall = document.querySelector<HTMLElement>("[data-gallery-wall]");
   if (!wall) return;
 
+  const foliosEl = document.querySelector<HTMLElement>("[data-series-folios]");
+  const seriesBarEl = document.querySelector<HTMLElement>("[data-series-bar]");
+  const activeSeriesTitleEl = document.querySelector<HTMLElement>(
+    "[data-active-series-title]",
+  );
+  const seriesBackBtn = document.querySelector<HTMLButtonElement>(
+    "[data-series-back]",
+  );
   const statusEl = document.querySelector<HTMLElement>("[data-gallery-status]");
   const arrangementBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-arrangement]"),
@@ -196,14 +282,22 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   const densityBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-density-btn]"),
   );
-  const reshuffleBtn = document.querySelector<HTMLButtonElement>("[data-reshuffle]");
 
   const allCards = Array.from(
     wall.querySelectorAll<HTMLElement>("[data-photo-card]"),
   );
   if (allCards.length === 0) return;
 
+  const seriesGroups = groupCardsBySeries(allCards);
   let state = readGalleryState();
+
+  // Validate persisted activeSeries still exists
+  if (
+    state.activeSeries &&
+    !seriesGroups.some((g) => g.name === state.activeSeries)
+  ) {
+    state = { ...state, activeSeries: null };
+  }
 
   function updateControlsUI(): void {
     for (const btn of arrangementBtns) {
@@ -220,72 +314,141 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     }
     wall!.setAttribute("data-density", state.density);
     wall!.setAttribute("data-mode", state.mode);
-    if (statusEl) {
-      statusEl.textContent = `${allCards.length} photographs · ${formatModeLabel(state.mode)}`;
+
+    if (state.mode === "series" && !state.activeSeries) {
+      if (seriesBarEl) seriesBarEl.hidden = true;
+      if (statusEl) {
+        statusEl.textContent = `${seriesGroups.length} ${seriesGroups.length === 1 ? "series" : "series"} · ${allCards.length} photographs`;
+      }
+    } else if (state.mode === "series" && state.activeSeries) {
+      const activeGroup = seriesGroups.find((g) => g.name === state.activeSeries);
+      if (seriesBarEl) seriesBarEl.hidden = false;
+      if (activeSeriesTitleEl) activeSeriesTitleEl.textContent = state.activeSeries;
+      if (statusEl && activeGroup) {
+        statusEl.textContent = `${activeGroup.items.length} ${activeGroup.items.length === 1 ? "photograph" : "photographs"}`;
+      }
+    } else {
+      if (seriesBarEl) seriesBarEl.hidden = true;
+      if (statusEl) {
+        statusEl.textContent = `${allCards.length} photographs · ${formatModeLabel(state.mode)}`;
+      }
+    }
+  }
+
+  function renderFolios(): void {
+    if (!foliosEl) return;
+    foliosEl.replaceChildren();
+
+    for (const group of seriesGroups) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gal-folio";
+      if (group.isUnseriesed) {
+        btn.setAttribute("data-unseriesed", "true");
+      }
+      btn.setAttribute(
+        "aria-label",
+        `Open ${group.name} series (${group.items.length} photographs)`,
+      );
+
+      const stack = document.createElement("div");
+      stack.className = "gal-folio-stack";
+      stack.setAttribute("aria-hidden", "true");
+
+      // Show up to 3 preview prints fanned inside the tactile paper sleeve
+      const previews = group.items.slice(0, 3);
+      for (let i = previews.length - 1; i >= 0; i--) {
+        const card = previews[i];
+        const sourceImg = card.querySelector<HTMLImageElement>("img");
+        const print = document.createElement("div");
+        print.className = "gal-folio-print";
+        print.dataset.layer = String(i);
+        if (card.dataset.slug) {
+          print.dataset.previewSlug = card.dataset.slug;
+        }
+        if (sourceImg) {
+          const previewImg = document.createElement("img");
+          previewImg.src = sourceImg.currentSrc || sourceImg.src;
+          previewImg.alt = "";
+          previewImg.draggable = false;
+          previewImg.setAttribute("data-protected-photo", "");
+          print.append(previewImg);
+        }
+        stack.append(print);
+      }
+
+      const body = document.createElement("div");
+      body.className = "gal-folio-body";
+
+      const meta = document.createElement("div");
+      meta.className = "gal-folio-meta";
+      const countText = `${group.items.length} ${group.items.length === 1 ? "photograph" : "photographs"}`;
+      meta.textContent = group.years ? `${countText} · ${group.years}` : countText;
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "gal-folio-title-row";
+
+      const title = document.createElement("h2");
+      title.className = "gal-folio-title";
+      title.textContent = group.name;
+
+      const cue = document.createElement("span");
+      cue.className = "gal-folio-cue";
+      cue.textContent = "Open →";
+
+      titleRow.append(title, cue);
+      body.append(meta, titleRow);
+      btn.append(stack, body);
+
+      btn.addEventListener("click", () => {
+        state = { ...state, mode: "series", activeSeries: group.name };
+        saveGalleryState(state);
+        renderLayout(true, { explodeFromFolio: btn });
+      });
+
+      foliosEl.append(btn);
     }
   }
 
   function applyDomOrder(): void {
-    wall!
-      .querySelectorAll("[data-series-heading]")
-      .forEach((heading) => heading.remove());
+    if (state.mode === "series" && !state.activeSeries) {
+      wall!.hidden = true;
+      if (foliosEl) {
+        renderFolios();
+        foliosEl.hidden = false;
+      }
+      updateControlsUI();
+      return;
+    }
+
+    if (foliosEl) foliosEl.hidden = true;
+    wall!.hidden = false;
 
     const fragment = document.createDocumentFragment();
-    let visualIndex = 0;
+    let ordered: HTMLElement[];
 
-    if (state.mode === "series") {
-      const buckets = new Map<string, HTMLElement[]>();
-      const standalone: HTMLElement[] = [];
-
-      for (const card of allCards) {
-        const seriesName = card.dataset.series?.trim();
-        if (seriesName) {
-          const list = buckets.get(seriesName) ?? [];
-          list.push(card);
-          buckets.set(seriesName, list);
-        } else {
-          standalone.push(card);
-        }
-      }
-
-      const groups: Array<[string, HTMLElement[]]> = [];
-      for (const [name, items] of buckets.entries()) {
-        groups.push([name, [...items].sort(compareCardsCurated)]);
-      }
-      if (standalone.length > 0) {
-        groups.push([STANDALONE_LABEL, [...standalone].sort(compareCardsCurated)]);
-      }
-
-      for (const [name, items] of groups) {
-        const header = document.createElement("div");
-        header.className = "gal-series-heading";
-        header.dataset.seriesHeading = "true";
-
-        const title = document.createElement("h2");
-        title.className = "gal-series-title";
-        title.textContent = name;
-
-        const count = document.createElement("span");
-        count.className = "gal-series-count";
-        count.textContent = `${items.length} ${items.length === 1 ? "photograph" : "photographs"}`;
-
-        header.append(title, count);
-        fragment.append(header);
-        for (const card of items) {
-          card.style.setProperty("--stagger-index", String(Math.min(visualIndex++, 8)));
-          fragment.append(card);
-        }
-      }
+    if (state.mode === "series" && state.activeSeries) {
+      const group = seriesGroups.find((g) => g.name === state.activeSeries);
+      ordered = group ? [...group.items] : [];
+    } else if (state.mode === "curated") {
+      ordered = [...allCards].sort(compareCardsCurated);
+    } else if (state.mode === "chronological") {
+      ordered = [...allCards].sort(compareCardsChronological);
     } else {
-      const ordered =
-        state.mode === "curated"
-          ? [...allCards].sort(compareCardsCurated)
-          : state.mode === "chronological"
-            ? [...allCards].sort(compareCardsChronological)
-            : shuffleCards(allCards, state.seed);
+      ordered = shuffleCards(allCards, state.seed);
+    }
 
-      for (const card of ordered) {
-        card.style.setProperty("--stagger-index", String(Math.min(visualIndex++, 8)));
+    const visibleSet = new Set(ordered);
+    for (const card of allCards) {
+      card.hidden = !visibleSet.has(card);
+    }
+
+    ordered.forEach((card, idx) => {
+      card.style.setProperty("--stagger-index", String(Math.min(idx, 8)));
+      fragment.append(card);
+    });
+    for (const card of allCards) {
+      if (!visibleSet.has(card)) {
         fragment.append(card);
       }
     }
@@ -294,7 +457,10 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     wall!.append(fragment);
   }
 
-  function renderLayout(animate: boolean): void {
+  function renderLayout(
+    animate: boolean,
+    opts: { explodeFromFolio?: HTMLElement } = {},
+  ): void {
     const shouldAnimate = animate && !prefersReducedMotion();
 
     if (!shouldAnimate) {
@@ -302,7 +468,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       return;
     }
 
-    // Prefer native View Transitions API for smooth compositor position+scale morphing
     const startVT = (
       document as Document & {
         startViewTransition?: (cb: () => void) => { finished: Promise<void> };
@@ -310,62 +475,58 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     ).startViewTransition;
 
     if (typeof startVT === "function") {
-      for (const card of allCards) {
-        const slug = card.dataset.slug;
-        if (slug) {
-          card.style.viewTransitionName = `card-${slug}`;
+      const assignedNodes: HTMLElement[] = [];
+
+      // If exploding from a Folio folder, connect the 3 stacked prints directly to their grid cards!
+      if (opts.explodeFromFolio) {
+        const previewPrints = opts.explodeFromFolio.querySelectorAll<HTMLElement>(
+          "[data-preview-slug]",
+        );
+        previewPrints.forEach((print) => {
+          const slug = print.dataset.previewSlug;
+          if (slug) {
+            print.style.viewTransitionName = `card-${slug}`;
+            assignedNodes.push(print);
+          }
+        });
+      } else if (!wall!.hidden) {
+        for (const card of allCards) {
+          if (!card.hidden && card.dataset.slug) {
+            card.style.viewTransitionName = `card-${card.dataset.slug}`;
+            assignedNodes.push(card);
+          }
         }
       }
+
       const transition = startVT.call(document, () => {
+        // Clear old preview names before assigning target names so no duplicates exist
+        for (const node of assignedNodes) {
+          node.style.viewTransitionName = "";
+        }
+        assignedNodes.length = 0;
+
         applyDomOrder();
+
+        if (!wall!.hidden) {
+          for (const card of allCards) {
+            if (!card.hidden && card.dataset.slug) {
+              card.style.viewTransitionName = `card-${card.dataset.slug}`;
+              assignedNodes.push(card);
+            }
+          }
+        }
       });
+
       transition.finished.finally(() => {
-        for (const card of allCards) {
-          card.style.viewTransitionName = "";
+        for (const node of assignedNodes) {
+          node.style.viewTransitionName = "";
         }
       });
       return;
     }
 
-    // Graceful FLIP fallback when View Transitions are unavailable
-    const firstRects = new Map<HTMLElement, DOMRect>();
-    for (const card of allCards) {
-      firstRects.set(card, card.getBoundingClientRect());
-    }
-
+    // Graceful fallback without View Transitions
     applyDomOrder();
-
-    const movedCards: HTMLElement[] = [];
-    for (const card of allCards) {
-      const first = firstRects.get(card);
-      if (!first) continue;
-      const last = card.getBoundingClientRect();
-      const dx = first.left - last.left;
-      const dy = first.top - last.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-
-      card.style.transition = "none";
-      card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-      movedCards.push(card);
-    }
-
-    if (movedCards.length > 0) {
-      void wall!.offsetHeight;
-      requestAnimationFrame(() => {
-        for (const card of movedCards) {
-          card.style.transition = "transform 400ms cubic-bezier(0.22, 1, 0.36, 1)";
-          card.style.transform = "translate3d(0, 0, 0)";
-          card.addEventListener(
-            "transitionend",
-            () => {
-              card.style.transition = "";
-              card.style.transform = "";
-            },
-            { once: true },
-          );
-        }
-      });
-    }
   }
 
   for (const btn of arrangementBtns) {
@@ -373,8 +534,32 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     btn.dataset.bound = "true";
     btn.addEventListener("click", () => {
       const nextMode = btn.dataset.arrangement as ArrangementMode | undefined;
-      if (!nextMode || nextMode === state.mode) return;
-      state = { ...state, mode: nextMode };
+      if (!nextMode) return;
+
+      // Clicking Shuffle ALWAYS deals a fresh random arrangement
+      if (nextMode === "shuffled") {
+        const nextSeed = Math.floor(Math.random() * 2147483647) || 1;
+        state = { ...state, mode: "shuffled", seed: nextSeed, activeSeries: null };
+        saveGalleryState(state);
+        if (!prefersReducedMotion()) {
+          btn.setAttribute("data-spinning", "true");
+          window.setTimeout(() => btn.removeAttribute("data-spinning"), 280);
+        }
+        renderLayout(true);
+        return;
+      }
+
+      // Clicking Series while inside an open series collapses back to all folders
+      if (nextMode === "series") {
+        if (state.mode === "series" && !state.activeSeries) return;
+        state = { ...state, mode: "series", activeSeries: null };
+        saveGalleryState(state);
+        renderLayout(true);
+        return;
+      }
+
+      if (nextMode === state.mode) return;
+      state = { ...state, mode: nextMode, activeSeries: null };
       saveGalleryState(state);
       renderLayout(true);
     });
@@ -392,32 +577,26 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     });
   }
 
-  if (reshuffleBtn && !reshuffleBtn.dataset.bound) {
-    reshuffleBtn.dataset.bound = "true";
-    reshuffleBtn.addEventListener("click", () => {
-      const nextSeed = Math.floor(Math.random() * 2147483647) || 1;
-      state = { ...state, mode: "shuffled", seed: nextSeed };
+  if (seriesBackBtn && !seriesBackBtn.dataset.bound) {
+    seriesBackBtn.dataset.bound = "true";
+    seriesBackBtn.addEventListener("click", () => {
+      state = { ...state, mode: "series", activeSeries: null };
       saveGalleryState(state);
-      if (!prefersReducedMotion()) {
-        reshuffleBtn.setAttribute("data-spinning", "true");
-        window.setTimeout(() => {
-          reshuffleBtn.removeAttribute("data-spinning");
-        }, 280);
-      }
       renderLayout(true);
     });
   }
 
-  // Initial layout (staggered entrance only on true first load, never on View Transition return)
   saveGalleryState(state);
   renderLayout(false);
 
   if (!hasCompletedInitialLoad && !options.isSwap && !prefersReducedMotion()) {
     hasCompletedInitialLoad = true;
-    wall.setAttribute("data-entering", "true");
-    window.setTimeout(() => {
-      wall.removeAttribute("data-entering");
-    }, 750);
+    if (!wall.hidden) {
+      wall.setAttribute("data-entering", "true");
+      window.setTimeout(() => {
+        wall.removeAttribute("data-entering");
+      }, 750);
+    }
   } else {
     hasCompletedInitialLoad = true;
   }
