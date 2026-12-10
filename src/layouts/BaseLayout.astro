@@ -2,16 +2,39 @@
 import { ClientRouter } from "astro:transitions";
 import "@idcesares/the-membrane-palette/membrane.css";
 import "../styles/gallery.css";
+import { MAIN_SITE_URL, resolveAbsoluteUrl, SITE_URL } from "../lib/seo";
 
 interface Props {
   title: string;
   description?: string;
+  canonicalPath?: string;
+  ogType?: "website" | "article";
+  ogImage?: {
+    url: string;
+    width?: number;
+    height?: number;
+    alt?: string;
+  };
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
-  description = "Personal photography gallery by Isaac D'Césares.",
+  description = "Personal photography showcase by Isaac D'Césares — researcher, educator, and developer.",
+  canonicalPath,
+  ogType = "website",
+  ogImage,
+  jsonLd,
 } = Astro.props;
+
+const siteBase = Astro.site?.toString().replace(/\/+$/, "") ?? SITE_URL;
+const canonicalUrl = resolveAbsoluteUrl(
+  siteBase,
+  canonicalPath ?? Astro.url.pathname,
+);
+const resolvedOgImage = ogImage
+  ? resolveAbsoluteUrl(siteBase, ogImage.url)
+  : undefined;
 ---
 
 <!doctype html>
@@ -21,7 +44,52 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
+    <meta name="author" content="Isaac D'Césares" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="author" href={MAIN_SITE_URL} />
     <title>{title}</title>
+
+    <meta property="og:site_name" content="art.dcesares.dev" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
+    {
+      ogImage?.width && (
+        <meta property="og:image:width" content={String(ogImage.width)} />
+      )
+    }
+    {
+      ogImage?.height && (
+        <meta property="og:image:height" content={String(ogImage.height)} />
+      )
+    }
+    {ogImage?.alt && <meta property="og:image:alt" content={ogImage.alt} />}
+
+    <meta
+      name="twitter:card"
+      content={resolvedOgImage ? "summary_large_image" : "summary"}
+    />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {
+      resolvedOgImage && (
+        <meta name="twitter:image" content={resolvedOgImage} />
+      )
+    }
+
+    {
+      jsonLd && (
+        <script
+          is:inline
+          type="application/ld+json"
+          set:html={JSON.stringify(jsonLd)}
+        />
+      )
+    }
+
     <ClientRouter />
     <script is:inline>
       (() => {

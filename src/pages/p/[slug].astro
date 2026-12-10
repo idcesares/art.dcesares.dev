@@ -5,6 +5,7 @@ import TopBar from "../../components/TopBar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { arrangePhotographs, getAdjacentSlugs } from "../../lib/arrangements";
 import { loadPhotographCatalog } from "../../lib/catalog";
+import { buildPhotographJsonLd, SITE_URL } from "../../lib/seo";
 import type { Photograph } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -36,11 +37,22 @@ interface Props {
 const { photograph, prevSlug, nextSlug, position, total } = Astro.props;
 const { editorial } = photograph;
 const subtitle = [editorial.location, editorial.year].filter(Boolean).join(" · ");
+const siteBase = Astro.site?.toString() ?? SITE_URL;
+const jsonLd = buildPhotographJsonLd(siteBase, photograph);
 ---
 
 <BaseLayout
   title={`${editorial.title} — art.dcesares.dev`}
   description={editorial.caption ?? `${editorial.title} — photography by Isaac D'Césares.`}
+  canonicalPath={`/p/${photograph.slug}`}
+  ogType="article"
+  ogImage={{
+    url: photograph.image.fallbackSrc,
+    width: photograph.image.width,
+    height: photograph.image.height,
+    alt: editorial.caption ?? editorial.title,
+  }}
+  jsonLd={jsonLd}
 >
   <div class="exh-shell">
     <TopBar showBackToGallery={true}>

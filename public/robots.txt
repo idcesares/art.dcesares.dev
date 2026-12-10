@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://art.dcesares.dev/sitemap.xml
+
+# AI / LLM discovery (GEO)
+# https://art.dcesares.dev/llms.txt
+# https://art.dcesares.dev/llms-full.txt

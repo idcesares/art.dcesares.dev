@@ -1,0 +1,144 @@
+---
+import AboutDialog from "../../components/AboutDialog.astro";
+import TopBar from "../../components/TopBar.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { groupBySeries } from "../../lib/arrangements";
+import { loadPhotographCatalog } from "../../lib/catalog";
+import { buildSeriesJsonLd, SITE_URL, slugifySeries } from "../../lib/seo";
+import type { Photograph } from "../../lib/types";
+
+export async function getStaticPaths() {
+  const catalog = await loadPhotographCatalog();
+  const groups = groupBySeries(catalog);
+
+  return groups.map((group) => {
+    const slug = slugifySeries(group.name);
+    return {
+      params: { slug },
+      props: {
+        seriesName: group.name,
+        seriesSlug: slug,
+        photographs: group.photographs,
+      },
+    };
+  });
+}
+
+interface Props {
+  seriesName: string;
+  seriesSlug: string;
+  photographs: Photograph[];
+}
+
+const { seriesName, seriesSlug, photographs } = Astro.props;
+const cover = photographs[0];
+const siteBase = Astro.site?.toString() ?? SITE_URL;
+const jsonLd = buildSeriesJsonLd(siteBase, seriesName, seriesSlug, photographs);
+
+function getAspectCategory(width: number, height: number): string {
+  const ratio = width / height;
+  if (ratio > 1.2) return "landscape";
+  if (ratio < 0.85) return "portrait";
+  return "balanced";
+}
+---
+
+<BaseLayout
+  title={`${seriesName} — Photography Series · art.dcesares.dev`}
+  description={`${photographs.length} photographs in the ${seriesName} series by Isaac D'Césares — researcher, educator, and developer.`}
+  canonicalPath={`/series/${seriesSlug}`}
+  ogImage={
+    cover
+      ? {
+          url: cover.image.fallbackSrc,
+          width: cover.image.width,
+          height: cover.image.height,
+          alt: `${seriesName} — ${cover.editorial.title}`,
+        }
+      : undefined
+  }
+  jsonLd={jsonLd}
+>
+  <TopBar showBackToGallery={true}>
+    <span slot="controls" class="gal-status-label">Series</span>
+  </TopBar>
+
+  <main id="main-content" class="gal-main" tabindex="-1">
+    <div class="gal-status-bar">
+      <div class="gal-series-bar">
+        <h1 class="gal-active-series-title">{seriesName}</h1>
+      </div>
+      <p class="gal-status-label">
+        {photographs.length} {photographs.length === 1 ? "photograph" : "photographs"}
+      </p>
+    </div>
+
+    <section
+      class="gal-wall"
+      data-density="editorial"
+      aria-label={`${seriesName} photographs`}
+    >
+      {
+        photographs.map((photo) => {
+          const aspect = getAspectCategory(photo.image.width, photo.image.height);
+          const yearLabel =
+            photo.technical.capturedAt?.slice(0, 4) ??
+            (photo.editorial.year ? String(photo.editorial.year) : "");
+          const sizes =
+            aspect === "landscape"
+              ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
+              : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
+
+          return (
+            <figure class="gal-photo-card" data-aspect={aspect}>
+              <a
+                class="gal-photo-link"
+                href={`/p/${photo.slug}`}
+                aria-label={`Inspect ${photo.editorial.title}`}
+              >
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcset={photo.image.galleryAvifSrcset}
+                    sizes={sizes}
+                  />
+                  <source
+                    type="image/webp"
+                    srcset={photo.image.galleryWebpSrcset}
+                    sizes={sizes}
+                  />
+                  <img
+                    src={photo.image.fallbackSrc}
+                    alt={photo.editorial.caption ?? photo.editorial.title}
+                    width={photo.image.width}
+                    height={photo.image.height}
+                    loading="eager"
+                    decoding="async"
+                    class="gal-photo-img"
+                    data-protected-photo
+                    draggable="false"
+                    transition:name={`photo-${photo.slug}`}
+                  />
+                </picture>
+              </a>
+              <figcaption class="gal-photo-meta">
+                <span class="gal-photo-title">{photo.editorial.title}</span>
+                {yearLabel && <span class="gal-photo-year">{yearLabel}</span>}
+              </figcaption>
+            </figure>
+          );
+        })
+      }
+    </section>
+  </main>
+
+  <AboutDialog />
+
+  <script>
+    import { initGlobalChrome } from "../../lib/gallery-controller";
+
+    document.addEventListener("astro:page-load", () => {
+      initGlobalChrome();
+    });
+  </script>
+</BaseLayout>

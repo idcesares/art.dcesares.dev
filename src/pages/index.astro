@@ -6,12 +6,31 @@ import TopBar from "../components/TopBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { arrangePhotographs } from "../lib/arrangements";
 import { loadPhotographCatalog } from "../lib/catalog";
+import { buildWebsiteJsonLd, SITE_URL } from "../lib/seo";
 
 const catalog = await loadPhotographCatalog();
 const initialPhotographs = arrangePhotographs(catalog, "curated");
+const cover = initialPhotographs[0];
+const siteBase = Astro.site?.toString() ?? SITE_URL;
+const jsonLd = buildWebsiteJsonLd(siteBase, initialPhotographs);
 ---
 
-<BaseLayout title="art.dcesares.dev — Photography">
+<BaseLayout
+  title="art.dcesares.dev — Photography"
+  description="Personal photography showcase by Isaac D'Césares — researcher, educator, and developer."
+  canonicalPath="/"
+  ogImage={
+    cover
+      ? {
+          url: cover.image.fallbackSrc,
+          width: cover.image.width,
+          height: cover.image.height,
+          alt: cover.editorial.caption ?? cover.editorial.title,
+        }
+      : undefined
+  }
+  jsonLd={jsonLd}
+>
   <TopBar />
 
   <main id="main-content" class="gal-main" tabindex="-1">
