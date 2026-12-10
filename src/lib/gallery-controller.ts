@@ -1,3 +1,4 @@
+import { initSearchPalette } from "./search-controller";
 import type { ArrangementMode, GalleryDensity } from "./types";
 
 const THEME_KEY = "art-dcesares-theme";
@@ -189,6 +190,8 @@ function groupCardsBySeries(cards: HTMLElement[]): Array<{
 }
 
 export function initGlobalChrome(): void {
+  initSearchPalette();
+
   if (!protectionBound) {
     protectionBound = true;
     document.addEventListener("contextmenu", (event) => {

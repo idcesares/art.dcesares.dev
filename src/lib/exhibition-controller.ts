@@ -57,7 +57,10 @@ export function initExhibition(): void {
     const aboutDialog = document.getElementById(
       "about-dialog",
     ) as HTMLDialogElement | null;
-    if (aboutDialog?.open) return;
+    const searchDialog = document.getElementById(
+      "search-dialog",
+    ) as HTMLDialogElement | null;
+    if (aboutDialog?.open || searchDialog?.open) return;
 
     const target = event.target as HTMLElement | null;
     if (

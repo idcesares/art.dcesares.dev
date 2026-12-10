@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import "@idcesares/the-membrane-palette/membrane.css";
 import "../styles/gallery.css";
+import SearchDialog from "../components/SearchDialog.astro";
 import { MAIN_SITE_URL, resolveAbsoluteUrl, SITE_URL } from "../lib/seo";
 
 interface Props {
@@ -111,5 +112,6 @@ const resolvedOgImage = ogImage
   <body>
     <a class="mp-skip-link" href="#main-content">Skip to content</a>
     <slot />
+    <SearchDialog />
   </body>
 </html>

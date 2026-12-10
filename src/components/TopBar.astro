@@ -54,6 +54,27 @@ const monogramDark = fs.readFileSync(
     <button
       type="button"
       class="gal-icon-btn"
+      data-search-open
+      aria-label="Search photographs (Ctrl+K)"
+      aria-haspopup="dialog"
+    >
+      <svg
+        class="gal-icon-svg"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="M10.5 10.5L14 14" stroke-linecap="round" />
+      </svg>
+      <span class="gal-btn-text">Search</span>
+      <kbd class="gal-kbd-pill" aria-hidden="true">⌘K</kbd>
+    </button>
+    <button
+      type="button"
+      class="gal-icon-btn"
       data-theme-toggle
       aria-label="Toggle light or dark surface"
       aria-pressed="false"
