@@ -522,12 +522,19 @@ body {
     transform var(--transition-fast);
 }
 
-/* ---------- Editorial Wall & Grid ---------- */
+/* ---------- Justified Exhibition Wall & Google Photos Grid ---------- */
 .gal-wall {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
-  align-items: start;
+  --row-height: 360px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-5);
+  align-items: flex-start;
+}
+
+.gal-wall::after {
+  content: "";
+  flex-grow: 10;
+  min-width: 0;
 }
 
 .gal-wall[hidden] {
@@ -535,14 +542,20 @@ body {
 }
 
 .gal-wall[data-density="contact"] {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-4);
-  align-items: center;
+  --row-height: 230px;
+  gap: 6px;
 }
 
 .gal-photo-card {
   margin: 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-grow: var(--aspect-ratio, 1);
+  flex-shrink: 1;
+  flex-basis: calc(var(--row-height) * var(--aspect-ratio, 1));
+  max-width: calc(var(--row-height) * var(--aspect-ratio, 1) * 1.45);
+  min-width: 0;
   view-transition-class: gallery-card;
 }
 
@@ -555,19 +568,11 @@ body {
   animation-delay: calc(var(--stagger-index, 0) * 35ms);
 }
 
-@media (min-width: 1024px) {
-  .gal-wall[data-density="editorial"] .gal-photo-card[data-aspect="landscape"] {
-    grid-column: span 2;
-  }
-
-  .gal-wall[data-density="editorial"] {
-    grid-auto-flow: dense;
-  }
-}
-
 .gal-photo-link {
   display: block;
   position: relative;
+  width: 100%;
+  aspect-ratio: var(--aspect-ratio, auto);
   text-decoration: none;
   color: inherit;
   background-color: var(--color-bg-secondary);
@@ -575,10 +580,17 @@ body {
   border-radius: 0;
 }
 
+.gal-photo-link picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .gal-photo-img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   border-radius: 0;
   user-select: none;
   -webkit-user-drag: none;
@@ -1176,13 +1188,13 @@ body {
 /* ---------- Responsive Structural Adaptation ---------- */
 @media (max-width: 1023px) {
   .gal-wall {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+    --row-height: 310px;
+    gap: var(--space-6) var(--space-4);
   }
 
   .gal-wall[data-density="contact"] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
+    --row-height: 180px;
+    gap: 5px;
   }
 
   .exh-kbd-hint {
@@ -1211,14 +1223,29 @@ body {
     padding: var(--space-4) var(--space-3) 96px;
   }
 
-  .gal-wall {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
+  .gal-wall[data-density="editorial"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .gal-wall[data-density="editorial"]::after {
+    display: none;
+  }
+
+  .gal-wall[data-density="editorial"] .gal-photo-card {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
   }
 
   .gal-wall[data-density="contact"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    --row-height: 120px;
+    gap: 4px;
+  }
+
+  .gal-wall[data-density="contact"] .gal-photo-card {
+    max-width: calc(var(--row-height) * var(--aspect-ratio, 1) * 1.85);
   }
 
   /* Single-row sleek floating mobile capsule */

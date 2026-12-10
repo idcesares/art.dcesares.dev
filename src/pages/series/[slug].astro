@@ -89,8 +89,14 @@ function getAspectCategory(width: number, height: number): string {
               ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
               : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
 
+          const aspectRatio = (photo.image.width / photo.image.height).toFixed(4);
+
           return (
-            <figure class="gal-photo-card" data-aspect={aspect}>
+            <figure
+              class="gal-photo-card"
+              style={`--aspect-ratio: ${aspectRatio};`}
+              data-aspect={aspect}
+            >
               <a
                 class="gal-photo-link"
                 href={`/p/${photo.slug}`}
