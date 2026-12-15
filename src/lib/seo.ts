@@ -4,8 +4,14 @@ import type { Photograph } from "./types";
 export const SITE_URL = "https://art.dcesares.dev";
 export const MAIN_SITE_URL = "https://dcesares.dev";
 export const DESIGN_SYSTEM_URL = "https://membrane-palette.dcesares.dev";
+export const INSTAGRAM_URL = "https://www.instagram.com/dcesares.art";
+export const INSTAGRAM_HANDLE = "@dcesares.art";
+export const GITHUB_URL = "https://github.com/idcesares";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/isaacdcesares";
+export const ORCID_URL = "https://orcid.org/0000-0002-4048-1561";
 export const AUTHOR_NAME = "Isaac D'Césares";
 export const AUTHOR_MOTTO = "researcher, educator, and developer";
+export const AUTHOR_PORTRAIT_PATH = "/images/isaac-portrait.webp";
 
 export function slugifySeries(name: string): string {
   return name
@@ -25,14 +31,23 @@ export function resolveAbsoluteUrl(siteUrl: string, pathOrUrl: string): string {
   return `${base}${cleanPath}`;
 }
 
-function buildPersonEntity() {
+function buildPersonEntity(siteUrl: string = SITE_URL) {
   return {
     "@type": "Person",
     "@id": `${MAIN_SITE_URL}/#person`,
     name: AUTHOR_NAME,
+    alternateName: [INSTAGRAM_HANDLE, "@idcesares"],
     description: `${AUTHOR_NAME} — ${AUTHOR_MOTTO}.`,
     url: MAIN_SITE_URL,
-    sameAs: [MAIN_SITE_URL, "https://github.com/idcesares"],
+    image: resolveAbsoluteUrl(siteUrl, AUTHOR_PORTRAIT_PATH),
+    sameAs: [
+      MAIN_SITE_URL,
+      SITE_URL,
+      INSTAGRAM_URL,
+      GITHUB_URL,
+      LINKEDIN_URL,
+      ORCID_URL,
+    ],
   };
 }
 
@@ -47,7 +62,7 @@ export function buildWebsiteJsonLd(
   return {
     "@context": "https://schema.org",
     "@graph": [
-      buildPersonEntity(),
+      buildPersonEntity(base),
       {
         "@type": "WebSite",
         "@id": `${base}/#website`,
@@ -97,7 +112,7 @@ export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
     image: imageUrl,
     width: photo.image.width,
     height: photo.image.height,
-    creator: buildPersonEntity(),
+    creator: buildPersonEntity(base),
     copyrightHolder: { "@id": `${MAIN_SITE_URL}/#person` },
     copyrightNotice: `© ${photo.editorial.year ?? 2026} ${AUTHOR_NAME}. All rights reserved. Presented for viewing only.`,
     ...(photo.editorial.location
@@ -138,7 +153,7 @@ export function buildSeriesJsonLd(
     url,
     description: `${photographs.length} photographs in the ${seriesName} series by ${AUTHOR_NAME} (${AUTHOR_MOTTO}).`,
     isPartOf: { "@id": `${base}/#website` },
-    creator: buildPersonEntity(),
+    creator: buildPersonEntity(base),
     ...(cover
       ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
       : {}),
@@ -152,6 +167,29 @@ export function buildSeriesJsonLd(
         name: p.editorial.title,
       })),
     },
+  };
+}
+
+export function buildDiptychJsonLd(
+  siteUrl: string,
+  photographs: readonly Photograph[],
+) {
+  const base = siteUrl.replace(/\/+$/, "");
+  const url = `${base}/diptych`;
+  const cover = photographs[0];
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#diptych`,
+    name: "Diptych Studio — art.dcesares.dev",
+    url,
+    description: `Side-by-side diptych studio for pairing photographs by ${AUTHOR_NAME} (${AUTHOR_MOTTO}) and exploring shared tonal pigments.`,
+    isPartOf: { "@id": `${base}/#website` },
+    creator: buildPersonEntity(base),
+    ...(cover
+      ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
+      : {}),
   };
 }
 
@@ -170,11 +208,23 @@ export function renderLlmsTxt(
     "",
     "## Ecosystem & Identity",
     "",
-    `- Main website: [${MAIN_SITE_URL}](${MAIN_SITE_URL})`,
     `- Author: ${AUTHOR_NAME} (${AUTHOR_MOTTO})`,
+    `- Main website: [${MAIN_SITE_URL}](${MAIN_SITE_URL})`,
+    `- Instagram (photography): [${INSTAGRAM_HANDLE}](${INSTAGRAM_URL})`,
+    `- GitHub: [${GITHUB_URL}](${GITHUB_URL})`,
+    `- LinkedIn: [${LINKEDIN_URL}](${LINKEDIN_URL})`,
+    `- ORCID: [${ORCID_URL}](${ORCID_URL})`,
     `- Design system: [The Membrane Palette](${DESIGN_SYSTEM_URL})`,
+    `- Diptych Studio (side-by-side comparison): [diptych](${base}/diptych)`,
     `- Complete machine-readable catalog: [llms-full.txt](${base}/llms-full.txt)`,
     `- Sitemap: [sitemap.xml](${base}/sitemap.xml)`,
+    "",
+    "## Viewing Surfaces",
+    "",
+    `- Editorial Wall, Contact Sheet (with 2.4× Optical Loupe), Studio Table (2D pan & zoom canvas), and Light Walk (daylight-to-night sequence): [${base}/](${base}/)`,
+    `- Monograph Photobook Spreads: available on every Series page`,
+    `- Exhibition View: full-viewport inspection with Darkroom Mode, Adaptive Paper Wash, Optical Loupe, and 5-swatch Pigment Strip`,
+    `- Diptych Studio: [${base}/diptych](${base}/diptych)`,
     "",
     "## Series",
     "",
@@ -219,7 +269,8 @@ export function renderLlmsFullTxt(
     "# art.dcesares.dev — Full Photography Catalog",
     "",
     `> Personal photography showcase by ${AUTHOR_NAME} (${AUTHOR_MOTTO}).`,
-    `> Main site: ${MAIN_SITE_URL} | Design system: ${DESIGN_SYSTEM_URL} | Gallery: ${base}/`,
+    `> Main site: ${MAIN_SITE_URL} | Instagram: ${INSTAGRAM_URL} (${INSTAGRAM_HANDLE}) | GitHub: ${GITHUB_URL} | LinkedIn: ${LINKEDIN_URL} | ORCID: ${ORCID_URL}`,
+    `> Design system: ${DESIGN_SYSTEM_URL} | Gallery: ${base}/ | Diptych Studio: ${base}/diptych`,
     "",
     `Total photographs: ${ordered.length} across ${groups.length} ${groups.length === 1 ? "series" : "series"}.`,
     "",
@@ -297,6 +348,7 @@ export function renderSitemapXml(
 
   const urls: Array<{ loc: string; priority: string }> = [
     { loc: `${base}/`, priority: "1.0" },
+    { loc: `${base}/diptych`, priority: "0.7" },
     ...groups.map((g) => ({
       loc: `${base}/series/${slugifySeries(g.name)}`,
       priority: "0.8",

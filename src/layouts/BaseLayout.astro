@@ -3,7 +3,15 @@ import { ClientRouter } from "astro:transitions";
 import "@idcesares/the-membrane-palette/membrane.css";
 import "../styles/gallery.css";
 import SearchDialog from "../components/SearchDialog.astro";
-import { MAIN_SITE_URL, resolveAbsoluteUrl, SITE_URL } from "../lib/seo";
+import {
+  GITHUB_URL,
+  INSTAGRAM_URL,
+  LINKEDIN_URL,
+  MAIN_SITE_URL,
+  ORCID_URL,
+  resolveAbsoluteUrl,
+  SITE_URL,
+} from "../lib/seo";
 
 interface Props {
   title: string;
@@ -49,6 +57,12 @@ const resolvedOgImage = ogImage
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="author" href={MAIN_SITE_URL} />
+    <link rel="me" href={MAIN_SITE_URL} />
+    <link rel="me" href={INSTAGRAM_URL} />
+    <link rel="me" href={GITHUB_URL} />
+    <link rel="me" href={LINKEDIN_URL} />
+    <link rel="me" href={ORCID_URL} />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
     <title>{title}</title>
 
     <meta property="og:site_name" content="art.dcesares.dev" />

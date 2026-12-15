@@ -48,10 +48,15 @@ describe("slugifySeries", () => {
 });
 
 describe("SEO JSON-LD builders", () => {
-  it("links WebSite and Person entities back to dcesares.dev without dated credentials", () => {
+  it("links WebSite and Person entities back to dcesares.dev, Instagram @dcesares.art, and profiles without dated credentials", () => {
     const ld = buildWebsiteJsonLd("https://art.dcesares.dev", SAMPLE_PHOTOS);
     const serialized = JSON.stringify(ld);
     expect(serialized).toContain("https://dcesares.dev");
+    expect(serialized).toContain("https://www.instagram.com/dcesares.art");
+    expect(serialized).toContain("@dcesares.art");
+    expect(serialized).toContain("https://www.linkedin.com/in/isaacdcesares");
+    expect(serialized).toContain("https://orcid.org/0000-0002-4048-1561");
+    expect(serialized).toContain("/images/isaac-portrait.webp");
     expect(serialized).toContain("researcher, educator, and developer");
     expect(serialized).not.toMatch(/UFRJ|master/i);
   });
@@ -77,9 +82,11 @@ describe("SEO JSON-LD builders", () => {
 });
 
 describe("GEO llms.txt, llms-full.txt, and sitemap.xml", () => {
-  it("renders llms.txt with dcesares.dev backlink, series URLs, and photograph URLs", () => {
+  it("renders llms.txt with dcesares.dev backlink, Instagram, diptych, series URLs, and photograph URLs", () => {
     const txt = renderLlmsTxt("https://art.dcesares.dev", SAMPLE_PHOTOS);
     expect(txt).toContain("https://dcesares.dev");
+    expect(txt).toContain("https://www.instagram.com/dcesares.art");
+    expect(txt).toContain("https://art.dcesares.dev/diptych");
     expect(txt).toContain("https://art.dcesares.dev/llms-full.txt");
     expect(txt).toContain("https://art.dcesares.dev/series/saude-rio-de-janeiro");
     expect(txt).toContain("https://art.dcesares.dev/p/prainha-umbrellas");
@@ -95,9 +102,10 @@ describe("GEO llms.txt, llms-full.txt, and sitemap.xml", () => {
     expect(full).toContain("https://dcesares.dev");
   });
 
-  it("renders valid sitemap.xml including home, series, and photograph URLs", () => {
+  it("renders valid sitemap.xml including home, diptych, series, and photograph URLs", () => {
     const xml = renderSitemapXml("https://art.dcesares.dev", SAMPLE_PHOTOS);
     expect(xml).toContain("<loc>https://art.dcesares.dev/</loc>");
+    expect(xml).toContain("<loc>https://art.dcesares.dev/diptych</loc>");
     expect(xml).toContain("<loc>https://art.dcesares.dev/series/saude-rio-de-janeiro</loc>");
     expect(xml).toContain("<loc>https://art.dcesares.dev/p/prainha-umbrellas</loc>");
   });
