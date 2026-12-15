@@ -1,51 +1,115 @@
 ---
+const PORTRAIT_PIGMENTS = [
+  "#1b3f3e",
+  "#2a5a58",
+  "#406c69",
+  "#557d78",
+  "#64a399",
+];
 ---
 
-<dialog class="gal-dialog" id="about-dialog" aria-labelledby="about-dialog-title">
-  <div class="gal-dialog-inner">
-    <div class="gal-dialog-header">
-      <h2 class="gal-dialog-title" id="about-dialog-title">Isaac D'Césares</h2>
-      <button
-        type="button"
-        class="gal-icon-btn"
-        data-about-close
-        aria-label="Close about dialog"
-      >
-        Close
-      </button>
-    </div>
+<dialog
+  class="gal-dialog gal-about-dialog"
+  id="about-dialog"
+  aria-labelledby="about-dialog-title"
+>
+  <div class="gal-about-grid">
+    <figure class="gal-about-media">
+      <div class="gal-about-frame">
+        <picture>
+          <source type="image/avif" srcset="/images/isaac-portrait.avif" />
+          <source type="image/webp" srcset="/images/isaac-portrait.webp" />
+          <img
+            src="/images/isaac-portrait.webp"
+            alt="Self-portrait of Isaac D'Césares looking up into a geometric mirrored ceiling while holding his camera to his eye"
+            width="574"
+            height="1024"
+            loading="lazy"
+            decoding="async"
+            class="gal-about-portrait"
+            data-protected-photo
+            draggable="false"
+          />
+        </picture>
+      </div>
+      <figcaption class="gal-about-caption">
+        <div class="gal-about-pigments" aria-hidden="true">
+          {PORTRAIT_PIGMENTS.map((hex) => (
+            <span style={`background-color: ${hex};`}></span>
+          ))}
+        </div>
+        <span>Self-portrait &middot; Behind the lens</span>
+      </figcaption>
+    </figure>
 
-    <p class="gal-dialog-body">
-      A personal photography library by Isaac D'Césares — researcher, educator,
-      and developer.
-    </p>
+    <div class="gal-about-content">
+      <div class="gal-dialog-header">
+        <span class="gal-about-eyebrow">About the Photographer</span>
+        <button
+          type="button"
+          class="gal-icon-btn"
+          data-about-close
+          aria-label="Close about dialog"
+        >
+          Close
+        </button>
+      </div>
 
-    <p class="gal-dialog-body">
-      Every photograph here is presented for viewing only and remains the
-      author's work. Please reach out before reusing or reproducing any
-      photograph.
-    </p>
+      <div class="gal-about-heading">
+        <h2 class="gal-about-name" id="about-dialog-title">Isaac D'Césares</h2>
+        <p class="gal-about-role">Researcher &middot; Educator &middot; Developer</p>
+      </div>
 
-    <div class="gal-contact-row">
-      <a
-        class="gal-contact-link"
-        href="https://dcesares.dev"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        dcesares.dev
-      </a>
-      <a class="gal-contact-link" href="mailto:isaac.dcesares@gmail.com">
-        isaac.dcesares@gmail.com
-      </a>
-      <a
-        class="gal-contact-link"
-        href="https://github.com/idcesares"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        GitHub
-      </a>
+      <div class="gal-about-prose">
+        <p class="gal-dialog-body">
+          A personal photography library built as a quiet space for street
+          scenes, architecture, light, and everyday rhythm — free from feeds and
+          algorithmic noise.
+        </p>
+
+        <p class="gal-dialog-body">
+          Every photograph is presented uncropped on The Membrane Palette with
+          its editorial context, technical capture notes, and tonal pigments.
+          Browse the editorial wall, pan prints on the Studio Table, inspect
+          grain with the Optical Loupe, or pair two plates in Diptych Studio.
+        </p>
+      </div>
+
+      <p class="gal-about-rights">
+        Every photograph here is presented for viewing only and remains the
+        author's work. Please reach out before reusing or reproducing any
+        photograph.
+      </p>
+
+      <div class="gal-contact-row">
+        <a
+          class="gal-contact-link"
+          href="https://dcesares.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          dcesares.dev
+        </a>
+        <a
+          class="gal-contact-link"
+          href="https://www.instagram.com/dcesares.art"
+          target="_blank"
+          rel="noopener noreferrer me"
+        >
+          @dcesares.art
+        </a>
+        <a class="gal-contact-link" href="mailto:isaac.dcesares@gmail.com">
+          isaac.dcesares@gmail.com
+        </a>
+        <a
+          class="gal-contact-link"
+          href="https://github.com/idcesares"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+      </div>
     </div>
   </div>
 </dialog>
