@@ -2,6 +2,19 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+// Local deployments can use Wrangler login. GitHub Actions needs both secrets.
+if (process.env.GITHUB_ACTIONS === "true") {
+  const missing = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"].filter(
+    (name) => !process.env[name]?.trim(),
+  );
+  if (missing.length) {
+    throw new Error(
+      `Missing GitHub Actions secrets: ${missing.join(", ")}. ` +
+      "Set them under Settings → Secrets and variables → Actions → Repository secrets.",
+    );
+  }
+}
+
 const CDN_URL = process.env.PUBLIC_PHOTOS_CDN_URL ?? "/media";
 const isWin = process.platform === "win32";
 const npmBin = isWin ? "npm.cmd" : "npm";
