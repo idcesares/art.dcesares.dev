@@ -4,6 +4,10 @@ import type { Photograph } from "./types";
 export const SITE_URL = "https://art.dcesares.dev";
 export const MAIN_SITE_URL = "https://dcesares.dev";
 export const PORTFOLIO_URL = "https://www.dcesares.dev/";
+export const PROJECT_LINKS = [
+  { href: `${PORTFOLIO_URL}dev/#creative`, label: "Creative" },
+  { href: `${PORTFOLIO_URL}dev/`, label: "Dev projects" },
+];
 const PERSON_ID = `${PORTFOLIO_URL}about/#person`;
 export const DESIGN_SYSTEM_URL = "https://membrane-palette.dcesares.dev";
 export const INSTAGRAM_URL = "https://www.instagram.com/dcesares.art/";

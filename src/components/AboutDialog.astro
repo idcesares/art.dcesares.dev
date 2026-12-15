@@ -1,5 +1,5 @@
 ---
-import { INSTAGRAM_URL, PERSONAL_INSTAGRAM_URL, PORTFOLIO_URL } from "../lib/seo";
+import { INSTAGRAM_URL, PERSONAL_INSTAGRAM_URL, PORTFOLIO_URL, PROJECT_LINKS } from "../lib/seo";
 
 const PORTRAIT_PIGMENTS = [
   "#1b3f3e",
@@ -92,6 +92,11 @@ const PORTRAIT_PIGMENTS = [
         >
           dcesares.dev
         </a>
+        {PROJECT_LINKS.map(({ href, label }) => (
+          <a class="gal-contact-link" href={href} target="_blank" rel="noopener noreferrer">
+            {label}
+          </a>
+        ))}
         <a
           class="gal-contact-link"
           href={INSTAGRAM_URL}

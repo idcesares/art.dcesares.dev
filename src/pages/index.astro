@@ -6,7 +6,7 @@ import TopBar from "../components/TopBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { arrangePhotographs } from "../lib/arrangements";
 import { loadPhotographCatalog } from "../lib/catalog";
-import { buildWebsiteJsonLd, PORTFOLIO_URL, SITE_URL } from "../lib/seo";
+import { buildWebsiteJsonLd, PORTFOLIO_URL, PROJECT_LINKS, SITE_URL } from "../lib/seo";
 
 const catalog = await loadPhotographCatalog();
 const initialPhotographs = arrangePhotographs(catalog, "curated");
@@ -38,8 +38,9 @@ const jsonLd = buildWebsiteJsonLd(siteBase, initialPhotographs);
 
     <nav class="gal-contact-row gal-portfolio" aria-label="More by Isaac D'Césares">
       <a class="gal-contact-link" href={PORTFOLIO_URL}>Isaac D'Césares · Portfolio</a>
-      <a class="gal-contact-link" href={`${PORTFOLIO_URL}dev/#creative`}>Creative</a>
-      <a class="gal-contact-link" href={`${PORTFOLIO_URL}dev/`}>Dev projects</a>
+      {PROJECT_LINKS.map(({ href, label }) => (
+        <a class="gal-contact-link" href={href}>{label}</a>
+      ))}
     </nav>
   </main>
 
