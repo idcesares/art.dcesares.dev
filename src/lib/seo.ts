@@ -3,8 +3,15 @@ import type { Photograph } from "./types";
 
 export const SITE_URL = "https://art.dcesares.dev";
 export const MAIN_SITE_URL = "https://dcesares.dev";
+export const PORTFOLIO_URL = "https://www.dcesares.dev/";
+export const PROJECT_LINKS = [
+  { href: `${PORTFOLIO_URL}dev/#creative`, label: "Creative" },
+  { href: `${PORTFOLIO_URL}dev/`, label: "Dev projects" },
+];
+const PERSON_ID = `${PORTFOLIO_URL}about/#person`;
 export const DESIGN_SYSTEM_URL = "https://membrane-palette.dcesares.dev";
-export const INSTAGRAM_URL = "https://www.instagram.com/dcesares.art";
+export const INSTAGRAM_URL = "https://www.instagram.com/dcesares.art/";
+export const PERSONAL_INSTAGRAM_URL = "https://www.instagram.com/idcesares/";
 export const INSTAGRAM_HANDLE = "@dcesares.art";
 export const GITHUB_URL = "https://github.com/idcesares";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/isaacdcesares";
@@ -34,7 +41,7 @@ export function resolveAbsoluteUrl(siteUrl: string, pathOrUrl: string): string {
 function buildPersonEntity(siteUrl: string = SITE_URL) {
   return {
     "@type": "Person",
-    "@id": `${MAIN_SITE_URL}/#person`,
+    "@id": PERSON_ID,
     name: AUTHOR_NAME,
     alternateName: [INSTAGRAM_HANDLE, "@idcesares"],
     description: `${AUTHOR_NAME} — ${AUTHOR_MOTTO}.`,
@@ -44,6 +51,7 @@ function buildPersonEntity(siteUrl: string = SITE_URL) {
       MAIN_SITE_URL,
       SITE_URL,
       INSTAGRAM_URL,
+      PERSONAL_INSTAGRAM_URL,
       GITHUB_URL,
       LINKEDIN_URL,
       ORCID_URL,
@@ -70,7 +78,7 @@ export function buildWebsiteJsonLd(
         url: `${base}/`,
         description: `Personal photography gallery by ${AUTHOR_NAME} (${AUTHOR_MOTTO}).`,
         inLanguage: "en",
-        creator: { "@id": `${MAIN_SITE_URL}/#person` },
+        creator: { "@id": PERSON_ID },
         isPartOf: {
           "@type": "WebSite",
           name: "dcesares.dev",
@@ -83,7 +91,7 @@ export function buildWebsiteJsonLd(
         name: "art.dcesares.dev — Photography",
         url: `${base}/`,
         description: `Exploratory photography showcase by ${AUTHOR_NAME}, ${AUTHOR_MOTTO}.`,
-        creator: { "@id": `${MAIN_SITE_URL}/#person` },
+        creator: { "@id": PERSON_ID },
         ...(cover
           ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
           : {}),
@@ -113,7 +121,7 @@ export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
     width: photo.image.width,
     height: photo.image.height,
     creator: buildPersonEntity(base),
-    copyrightHolder: { "@id": `${MAIN_SITE_URL}/#person` },
+    copyrightHolder: { "@id": PERSON_ID },
     copyrightNotice: `© ${photo.editorial.year ?? 2026} ${AUTHOR_NAME}. All rights reserved. Presented for viewing only.`,
     ...(photo.editorial.location
       ? {
