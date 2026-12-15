@@ -50,6 +50,19 @@ describe("slugifySeries", () => {
 describe("SEO JSON-LD builders", () => {
   it("links WebSite and Person entities back to dcesares.dev, Instagram @dcesares.art, and profiles without dated credentials", () => {
     const ld = buildWebsiteJsonLd("https://art.dcesares.dev", SAMPLE_PHOTOS);
+    const [person, site, gallery] = ld["@graph"];
+    const id = "https://www.dcesares.dev/about/#person";
+    expect(person).toMatchObject({
+      "@type": "Person",
+      "@id": id,
+      sameAs: expect.arrayContaining([
+        "https://www.instagram.com/dcesares.art/",
+        "https://www.instagram.com/idcesares/",
+      ]),
+    });
+    for (const node of [site, gallery]) {
+      expect(node).toMatchObject({ creator: { "@id": id } });
+    }
     const serialized = JSON.stringify(ld);
     expect(serialized).toContain("https://dcesares.dev");
     expect(serialized).toContain("https://www.instagram.com/dcesares.art");

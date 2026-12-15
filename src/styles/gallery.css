@@ -1001,6 +1001,18 @@ body {
   font-weight: var(--weight-medium);
 }
 
+.gal-portfolio {
+  margin-top: var(--space-6);
+  gap: var(--space-1) var(--space-5);
+}
+
+.gal-portfolio a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  scroll-margin-block: 112px;
+}
+
 /* ---------- Search Palette Dialog ---------- */
 .gal-search-dialog {
   max-width: min(620px, 94vw);

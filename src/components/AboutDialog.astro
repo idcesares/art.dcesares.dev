@@ -1,4 +1,6 @@
 ---
+import { INSTAGRAM_URL, PERSONAL_INSTAGRAM_URL, PORTFOLIO_URL } from "../lib/seo";
+
 const PORTRAIT_PIGMENTS = [
   "#1b3f3e",
   "#2a5a58",
@@ -84,7 +86,7 @@ const PORTRAIT_PIGMENTS = [
       <div class="gal-contact-row">
         <a
           class="gal-contact-link"
-          href="https://dcesares.dev"
+          href={PORTFOLIO_URL}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -92,11 +94,19 @@ const PORTRAIT_PIGMENTS = [
         </a>
         <a
           class="gal-contact-link"
-          href="https://www.instagram.com/dcesares.art"
+          href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer me"
         >
-          @dcesares.art
+          Photography @dcesares.art
+        </a>
+        <a
+          class="gal-contact-link"
+          href={PERSONAL_INSTAGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer me"
+        >
+          Personal @idcesares
         </a>
         <a class="gal-contact-link" href="mailto:isaac.dcesares@gmail.com">
           isaac.dcesares@gmail.com
