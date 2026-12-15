@@ -74,6 +74,15 @@ export function groupBySeries(photographs: readonly Photograph[]): SeriesGroup[]
   return groups;
 }
 
+function compareWalk(a: Photograph, b: Photograph): number {
+  const aLum = a.pigment?.luminance ?? 0.5;
+  const bLum = b.pigment?.luminance ?? 0.5;
+  if (Math.abs(bLum - aLum) > 0.0001) {
+    return bLum - aLum; // Daylight -> Dusk -> Night arc
+  }
+  return compareCurated(a, b);
+}
+
 export function arrangePhotographs(
   photographs: readonly Photograph[],
   mode: ArrangementMode,
@@ -87,6 +96,10 @@ export function arrangePhotographs(
 
   if (mode === "chronological") {
     return copy.sort(compareChronological);
+  }
+
+  if (mode === "walk") {
+    return copy.sort(compareWalk);
   }
 
   if (mode === "series") {

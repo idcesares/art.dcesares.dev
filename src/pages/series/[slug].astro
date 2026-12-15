@@ -4,6 +4,7 @@ import TopBar from "../../components/TopBar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { groupBySeries } from "../../lib/arrangements";
 import { loadPhotographCatalog } from "../../lib/catalog";
+import { buildMonographSpreads } from "../../lib/monograph";
 import { buildSeriesJsonLd, SITE_URL, slugifySeries } from "../../lib/seo";
 import type { Photograph } from "../../lib/types";
 
@@ -34,6 +35,7 @@ const { seriesName, seriesSlug, photographs } = Astro.props;
 const cover = photographs[0];
 const siteBase = Astro.site?.toString() ?? SITE_URL;
 const jsonLd = buildSeriesJsonLd(siteBase, seriesName, seriesSlug, photographs);
+const spreads = buildMonographSpreads(seriesName, photographs);
 
 function getAspectCategory(width: number, height: number): string {
   const ratio = width / height;
@@ -59,92 +61,369 @@ function getAspectCategory(width: number, height: number): string {
   }
   jsonLd={jsonLd}
 >
-  <TopBar showBackToGallery={true}>
-    <span slot="controls" class="gal-status-label">Series</span>
-  </TopBar>
-
-  <main id="main-content" class="gal-main" tabindex="-1">
-    <div class="gal-status-bar">
-      <div class="gal-series-bar">
-        <h1 class="gal-active-series-title">{seriesName}</h1>
+  <div data-series-page>
+    <TopBar showBackToGallery={true}>
+      <div slot="controls" class="gal-pill-group" role="group" aria-label="Series reading mode">
+        <button
+          type="button"
+          class="gal-pill-btn"
+          data-series-view="monograph"
+          aria-pressed="true"
+        >
+          Monograph
+        </button>
+        <button
+          type="button"
+          class="gal-pill-btn"
+          data-series-view="wall"
+          aria-pressed="false"
+        >
+          Wall
+        </button>
       </div>
-      <p class="gal-status-label">
-        {photographs.length} {photographs.length === 1 ? "photograph" : "photographs"}
-      </p>
-    </div>
+    </TopBar>
 
-    <section
-      class="gal-wall"
-      data-density="editorial"
-      aria-label={`${seriesName} photographs`}
-    >
-      {
-        photographs.map((photo) => {
-          const aspect = getAspectCategory(photo.image.width, photo.image.height);
-          const yearLabel =
-            photo.technical.capturedAt?.slice(0, 4) ??
-            (photo.editorial.year ? String(photo.editorial.year) : "");
-          const sizes =
-            aspect === "landscape"
-              ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
-              : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
+    <main id="main-content" class="gal-main" tabindex="-1">
+      <section
+        class="mono-book"
+        data-monograph-book
+        aria-label={`${seriesName} monograph spreads`}
+      >
+        <div class="mono-folio-stage">
+          {
+            spreads.map((spread, idx) => {
+              if (spread.kind === "cover") {
+                return (
+                  <article
+                    class="mono-spread mono-spread--cover"
+                    data-monograph-spread
+                    data-active={idx === 0 ? "true" : "false"}
+                    hidden={idx !== 0}
+                  >
+                    <div class="mono-page mono-page--left mono-cover-text">
+                      <p class="gal-status-label">Monograph &middot; Series</p>
+                      <h1 class="mono-cover-title">{spread.seriesName}</h1>
+                      <p class="mono-cover-meta">
+                        {spread.count} {spread.count === 1 ? "photograph" : "photographs"}
+                        {spread.yearSpan ? ` · ${spread.yearSpan}` : ""}
+                      </p>
+                      {spread.locations.length > 0 && (
+                        <p class="mono-cover-locations">
+                          {spread.locations.slice(0, 3).join(" · ")}
+                        </p>
+                      )}
+                      <p class="mono-cover-credit">Isaac D'Césares</p>
+                    </div>
+                    <div class="mono-gutter" aria-hidden="true"></div>
+                    <div class="mono-page mono-page--right mono-plate-cell">
+                      <a
+                        class="mono-plate-link"
+                        href={`/p/${spread.lead.slug}`}
+                        aria-label={`Inspect ${spread.lead.editorial.title}`}
+                      >
+                        <img
+                          src={spread.lead.image.fallbackSrc}
+                          alt={spread.lead.editorial.caption ?? spread.lead.editorial.title}
+                          width={spread.lead.image.width}
+                          height={spread.lead.image.height}
+                          class="mono-plate-img"
+                          data-protected-photo
+                          draggable="false"
+                        />
+                      </a>
+                    </div>
+                  </article>
+                );
+              }
 
-          const aspectRatio = (photo.image.width / photo.image.height).toFixed(4);
+              if (spread.kind === "full") {
+                const p = spread.photograph;
+                return (
+                  <article
+                    class="mono-spread mono-spread--full"
+                    data-monograph-spread
+                    hidden
+                  >
+                    <div class="mono-page mono-page--left mono-margin-notes">
+                      <span class="mono-plate-num">
+                        Plate {String(spread.plateNumber).padStart(2, "0")}
+                      </span>
+                      <h2 class="mono-plate-title">{p.editorial.title}</h2>
+                      {p.editorial.caption && (
+                        <p class="mono-plate-caption">{p.editorial.caption}</p>
+                      )}
+                      <p class="mono-plate-sub">
+                        {[p.editorial.location, p.editorial.year].filter(Boolean).join(" · ")}
+                      </p>
+                      <a class="gal-icon-btn mono-inspect-btn" href={`/p/${p.slug}`}>
+                        Inspect plate &rarr;
+                      </a>
+                    </div>
+                    <div class="mono-gutter" aria-hidden="true"></div>
+                    <div class="mono-page mono-page--right mono-plate-cell">
+                      <a
+                        class="mono-plate-link"
+                        href={`/p/${p.slug}`}
+                        aria-label={`Inspect ${p.editorial.title}`}
+                      >
+                        <img
+                          src={p.image.fallbackSrc}
+                          alt={p.editorial.caption ?? p.editorial.title}
+                          width={p.image.width}
+                          height={p.image.height}
+                          class="mono-plate-img"
+                          data-protected-photo
+                          draggable="false"
+                        />
+                      </a>
+                    </div>
+                  </article>
+                );
+              }
 
-          return (
-            <figure
-              class="gal-photo-card"
-              style={`--aspect-ratio: ${aspectRatio};`}
-              data-aspect={aspect}
-            >
-              <a
-                class="gal-photo-link"
-                href={`/p/${photo.slug}`}
-                aria-label={`Inspect ${photo.editorial.title}`}
-              >
-                <picture>
-                  <source
-                    type="image/avif"
-                    srcset={photo.image.galleryAvifSrcset}
-                    sizes={sizes}
-                  />
-                  <source
-                    type="image/webp"
-                    srcset={photo.image.galleryWebpSrcset}
-                    sizes={sizes}
-                  />
-                  <img
-                    src={photo.image.fallbackSrc}
-                    alt={photo.editorial.caption ?? photo.editorial.title}
-                    width={photo.image.width}
-                    height={photo.image.height}
-                    loading="eager"
-                    decoding="async"
-                    class="gal-photo-img"
-                    data-protected-photo
-                    draggable="false"
-                    transition:name={`photo-${photo.slug}`}
-                  />
-                </picture>
-              </a>
-              <figcaption class="gal-photo-meta">
-                <span class="gal-photo-title">{photo.editorial.title}</span>
-                {yearLabel && <span class="gal-photo-year">{yearLabel}</span>}
-              </figcaption>
-            </figure>
-          );
-        })
-      }
-    </section>
-  </main>
+              if (spread.kind === "diptych") {
+                return (
+                  <article
+                    class="mono-spread mono-spread--diptych"
+                    data-monograph-spread
+                    hidden
+                  >
+                    <div class="mono-page mono-page--left mono-plate-cell">
+                      <figure class="mono-diptych-figure">
+                        <a
+                          class="mono-plate-link"
+                          href={`/p/${spread.left.slug}`}
+                          aria-label={`Inspect ${spread.left.editorial.title}`}
+                        >
+                          <img
+                            src={spread.left.image.fallbackSrc}
+                            alt={spread.left.editorial.caption ?? spread.left.editorial.title}
+                            width={spread.left.image.width}
+                            height={spread.left.image.height}
+                            class="mono-plate-img"
+                            data-protected-photo
+                            draggable="false"
+                          />
+                        </a>
+                        <figcaption class="mono-diptych-caption">
+                          <span class="mono-plate-num">
+                            {String(spread.leftPlateNumber).padStart(2, "0")}
+                          </span>
+                          <span>{spread.left.editorial.title}</span>
+                        </figcaption>
+                      </figure>
+                    </div>
+                    <div class="mono-gutter" aria-hidden="true"></div>
+                    <div class="mono-page mono-page--right mono-plate-cell">
+                      <figure class="mono-diptych-figure">
+                        <a
+                          class="mono-plate-link"
+                          href={`/p/${spread.right.slug}`}
+                          aria-label={`Inspect ${spread.right.editorial.title}`}
+                        >
+                          <img
+                            src={spread.right.image.fallbackSrc}
+                            alt={spread.right.editorial.caption ?? spread.right.editorial.title}
+                            width={spread.right.image.width}
+                            height={spread.right.image.height}
+                            class="mono-plate-img"
+                            data-protected-photo
+                            draggable="false"
+                          />
+                        </a>
+                        <figcaption class="mono-diptych-caption">
+                          <span class="mono-plate-num">
+                            {String(spread.rightPlateNumber).padStart(2, "0")}
+                          </span>
+                          <span>{spread.right.editorial.title}</span>
+                        </figcaption>
+                      </figure>
+                    </div>
+                  </article>
+                );
+              }
+
+              // Colophon spread
+              return (
+                <article
+                  class="mono-spread mono-spread--colophon"
+                  data-monograph-spread
+                  hidden
+                >
+                  <div class="mono-page mono-page--left mono-colophon-left">
+                    <p class="gal-status-label">Colophon</p>
+                    <h2 class="mono-cover-title">{spread.seriesName}</h2>
+                    <p class="mono-plate-caption">
+                      Photographed and sequenced by Isaac D'Césares. All plates presented uncropped on The Membrane Palette.
+                    </p>
+                  </div>
+                  <div class="mono-gutter" aria-hidden="true"></div>
+                  <div class="mono-page mono-page--right mono-colophon-right">
+                    <dl class="exh-meta-list">
+                      <dt>Plates</dt>
+                      <dd>{spread.count}</dd>
+                      {spread.yearSpan && (
+                        <>
+                          <dt>Years</dt>
+                          <dd>{spread.yearSpan}</dd>
+                        </>
+                      )}
+                      {spread.locations.length > 0 && (
+                        <>
+                          <dt>Places</dt>
+                          <dd>{spread.locations.join("; ")}</dd>
+                        </>
+                      )}
+                      {spread.cameras.length > 0 && (
+                        <>
+                          <dt>Cameras</dt>
+                          <dd>{spread.cameras.join(", ")}</dd>
+                        </>
+                      )}
+                      {spread.lenses.length > 0 && (
+                        <>
+                          <dt>Lenses</dt>
+                          <dd>{spread.lenses.join(", ")}</dd>
+                        </>
+                      )}
+                    </dl>
+                    {spread.palette.length > 0 && (
+                      <div class="mono-colophon-palette" aria-label="Series pigment study">
+                        <span class="gal-status-label">Series Pigments</span>
+                        <div class="dip-harmony-bar">
+                          {spread.palette.map((hex) => (
+                            <span
+                              class="dip-harmony-seg"
+                              style={`background-color: ${hex};`}
+                              title={hex}
+                            ></span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          }
+        </div>
+
+        <footer class="mono-controls" aria-label="Monograph pagination">
+          <button
+            type="button"
+            class="gal-icon-btn"
+            data-monograph-prev
+            aria-label="Previous spread"
+          >
+            &larr; Previous
+          </button>
+
+          <div class="mono-progress-wrap">
+            <span class="gal-status-label" data-monograph-counter aria-live="polite">
+              Spread 01 / {String(spreads.length).padStart(2, "0")}
+            </span>
+            <div class="mono-progress-track" aria-hidden="true">
+              <div class="mono-progress-fill" data-monograph-progress></div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="gal-icon-btn"
+            data-monograph-next
+            aria-label="Next spread"
+          >
+            Next &rarr;
+          </button>
+        </footer>
+      </section>
+
+      <div data-series-wall hidden>
+        <div class="gal-status-bar">
+          <div class="gal-series-bar">
+            <h1 class="gal-active-series-title">{seriesName}</h1>
+          </div>
+          <p class="gal-status-label">
+            {photographs.length} {photographs.length === 1 ? "photograph" : "photographs"}
+          </p>
+        </div>
+
+        <section
+          class="gal-wall"
+          data-density="editorial"
+          aria-label={`${seriesName} photographs`}
+        >
+          {
+            photographs.map((photo) => {
+              const aspect = getAspectCategory(photo.image.width, photo.image.height);
+              const yearLabel =
+                photo.technical.capturedAt?.slice(0, 4) ??
+                (photo.editorial.year ? String(photo.editorial.year) : "");
+              const sizes =
+                aspect === "landscape"
+                  ? "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 66vw"
+                  : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
+
+              const aspectRatio = (photo.image.width / photo.image.height).toFixed(4);
+
+              return (
+                <figure
+                  class="gal-photo-card"
+                  style={`--aspect-ratio: ${aspectRatio};`}
+                  data-aspect={aspect}
+                >
+                  <a
+                    class="gal-photo-link"
+                    href={`/p/${photo.slug}`}
+                    aria-label={`Inspect ${photo.editorial.title}`}
+                  >
+                    <picture>
+                      <source
+                        type="image/avif"
+                        srcset={photo.image.galleryAvifSrcset}
+                        sizes={sizes}
+                      />
+                      <source
+                        type="image/webp"
+                        srcset={photo.image.galleryWebpSrcset}
+                        sizes={sizes}
+                      />
+                      <img
+                        src={photo.image.fallbackSrc}
+                        alt={photo.editorial.caption ?? photo.editorial.title}
+                        width={photo.image.width}
+                        height={photo.image.height}
+                        loading="eager"
+                        decoding="async"
+                        class="gal-photo-img"
+                        data-protected-photo
+                        draggable="false"
+                        transition:name={`photo-${photo.slug}`}
+                      />
+                    </picture>
+                  </a>
+                  <figcaption class="gal-photo-meta">
+                    <span class="gal-photo-title">{photo.editorial.title}</span>
+                    {yearLabel && <span class="gal-photo-year">{yearLabel}</span>}
+                  </figcaption>
+                </figure>
+              );
+            })
+          }
+        </section>
+      </div>
+    </main>
+  </div>
 
   <AboutDialog />
 
   <script>
     import { initGlobalChrome } from "../../lib/gallery-controller";
+    import { initMonograph } from "../../lib/monograph-controller";
 
     document.addEventListener("astro:page-load", () => {
       initGlobalChrome();
+      initMonograph();
     });
   </script>
 </BaseLayout>

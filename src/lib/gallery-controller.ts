@@ -1,4 +1,11 @@
+import { createOpticalLoupe, type OpticalLoupeHandle } from "./loupe-controller";
 import { initSearchPalette } from "./search-controller";
+import { slugifySeries } from "./seo";
+import {
+  createStudioTable,
+  type StudioTableHandle,
+  type TablePrintItem,
+} from "./studio-table-controller";
 import type { ArrangementMode, GalleryDensity } from "./types";
 
 const THEME_KEY = "art-dcesares-theme";
@@ -7,6 +14,8 @@ const UNSERIESED_LABEL = "Unseriesed";
 
 let protectionBound = false;
 let hasCompletedInitialLoad = false;
+let teardownGallery: (() => void) | null = null;
+let gallerySwapBound = false;
 
 interface PersistedGalleryState {
   mode: ArrangementMode;
@@ -47,11 +56,14 @@ function readGalleryState(): PersistedGalleryState {
       parsed.mode === "curated" ||
       parsed.mode === "chronological" ||
       parsed.mode === "series" ||
+      parsed.mode === "walk" ||
       parsed.mode === "shuffled"
         ? parsed.mode
         : "shuffled";
     const density: GalleryDensity =
-      parsed.density === "contact" ? "contact" : "editorial";
+      parsed.density === "contact" || parsed.density === "table"
+        ? parsed.density
+        : "editorial";
     const seed =
       typeof parsed.seed === "number" && Number.isFinite(parsed.seed)
         ? parsed.seed
@@ -103,6 +115,15 @@ function compareCardsChronological(a: HTMLElement, b: HTMLElement): number {
   return (a.dataset.slug ?? "").localeCompare(b.dataset.slug ?? "");
 }
 
+function compareCardsWalk(a: HTMLElement, b: HTMLElement): number {
+  const aLum = Number(a.dataset.luminance ?? "0.5");
+  const bLum = Number(b.dataset.luminance ?? "0.5");
+  if (Math.abs(bLum - aLum) > 0.0001) {
+    return bLum - aLum;
+  }
+  return compareCardsCurated(a, b);
+}
+
 function shuffleCards(cards: HTMLElement[], seed: number): HTMLElement[] {
   const copy = [...cards];
   const rand = mulberry32(seed);
@@ -123,6 +144,8 @@ function formatModeLabel(mode: ArrangementMode): string {
       return "Chronological";
     case "series":
       return "Series";
+    case "walk":
+      return "Light Walk";
   }
 }
 
@@ -187,6 +210,13 @@ function groupCardsBySeries(cards: HTMLElement[]): Array<{
   }
 
   return groups;
+}
+
+function cleanupGallery(): void {
+  if (teardownGallery) {
+    teardownGallery();
+    teardownGallery = null;
+  }
 }
 
 export function initGlobalChrome(): void {
@@ -267,18 +297,35 @@ export function initGlobalChrome(): void {
 }
 
 export function initGallery(options: { isSwap?: boolean } = {}): void {
+  cleanupGallery();
+
+  if (!gallerySwapBound) {
+    gallerySwapBound = true;
+    document.addEventListener("astro:before-swap", cleanupGallery);
+  }
+
   const wall = document.querySelector<HTMLElement>("[data-gallery-wall]");
   if (!wall) return;
 
   const foliosEl = document.querySelector<HTMLElement>("[data-series-folios]");
+  const tableEl = document.querySelector<HTMLElement>("[data-studio-table]");
   const seriesBarEl = document.querySelector<HTMLElement>("[data-series-bar]");
   const activeSeriesTitleEl = document.querySelector<HTMLElement>(
     "[data-active-series-title]",
+  );
+  const monographLinkEl = document.querySelector<HTMLAnchorElement>(
+    "[data-series-monograph-link]",
   );
   const seriesBackBtn = document.querySelector<HTMLButtonElement>(
     "[data-series-back]",
   );
   const statusEl = document.querySelector<HTMLElement>("[data-gallery-status]");
+  const loupeBtn = document.querySelector<HTMLButtonElement>(
+    "[data-sheet-loupe-toggle]",
+  );
+  const walkRibbonEl = document.querySelector<HTMLElement>("[data-walk-ribbon]");
+  const walkBeaconEl = document.querySelector<HTMLElement>("[data-walk-beacon]");
+  const walkCaptionEl = document.querySelector<HTMLElement>("[data-walk-caption]");
   const arrangementBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-arrangement]"),
   );
@@ -294,12 +341,107 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   const seriesGroups = groupCardsBySeries(allCards);
   let state = readGalleryState();
 
-  // Validate persisted activeSeries still exists
   if (
     state.activeSeries &&
     !seriesGroups.some((g) => g.name === state.activeSeries)
   ) {
     state = { ...state, activeSeries: null };
+  }
+
+  const studioTable: StudioTableHandle | null = tableEl
+    ? createStudioTable(tableEl)
+    : null;
+
+  const contactLoupe: OpticalLoupeHandle = createOpticalLoupe({
+    scope: wall,
+    imageSelector: ".gal-photo-img",
+    zoom: 2.4,
+    size: 184,
+    toggleButton: loupeBtn,
+    allowAltPeek: true,
+  });
+
+  function extractTableItems(cards: HTMLElement[]): TablePrintItem[] {
+    return cards.map((card, idx) => {
+      const link = card.querySelector<HTMLAnchorElement>(".gal-photo-link");
+      const img = card.querySelector<HTMLImageElement>("img");
+      const arRaw = card.style.getPropertyValue("--aspect-ratio");
+      return {
+        slug: card.dataset.slug ?? String(idx),
+        href: link?.getAttribute("href") ?? "/",
+        title: card.dataset.title ?? "",
+        year: card.dataset.year ?? "",
+        location: card.dataset.location ?? "",
+        series: card.dataset.series ?? "",
+        src: img?.currentSrc || img?.src || "",
+        aspectRatio: Number(arRaw) || 1.33,
+        dominant: card.dataset.dominant ?? "",
+        frameCode: `${String(idx + 1).padStart(2, "0")}A`,
+      };
+    });
+  }
+
+  function updateWalkAtmosphere(): void {
+    if (state.mode !== "walk" || state.density === "table") {
+      document.documentElement.style.removeProperty("--walk-tint");
+      if (walkRibbonEl) walkRibbonEl.hidden = true;
+      return;
+    }
+
+    if (walkRibbonEl) walkRibbonEl.hidden = false;
+    const viewportMid = window.innerHeight * 0.42;
+    let closestCard: HTMLElement | null = null;
+    let closestDist = Infinity;
+
+    for (const card of allCards) {
+      if (card.hidden) continue;
+      const rect = card.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      const dist = Math.abs(mid - viewportMid);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestCard = card;
+      }
+    }
+
+    if (closestCard) {
+      const pigment = closestCard.dataset.dominant;
+      const phase = closestCard.dataset.lightPhase ?? "daylight";
+      const location = closestCard.dataset.location;
+      if (pigment) {
+        document.documentElement.style.setProperty("--walk-tint", pigment);
+        if (walkBeaconEl) walkBeaconEl.style.backgroundColor = pigment;
+      }
+      if (walkCaptionEl) {
+        const phaseText =
+          phase === "golden"
+            ? "Golden Hour"
+            : phase.charAt(0).toUpperCase() + phase.slice(1);
+        walkCaptionEl.textContent = location
+          ? `Light Drift · ${phaseText} · ${location}`
+          : `Light Drift · ${phaseText}`;
+      }
+    }
+  }
+
+  function computeOrderedCards(): HTMLElement[] {
+    if (state.mode === "series" && state.activeSeries) {
+      const group = seriesGroups.find((g) => g.name === state.activeSeries);
+      return group ? [...group.items] : [];
+    }
+    if (state.mode === "series") {
+      return seriesGroups.flatMap((g) => g.items);
+    }
+    if (state.mode === "curated") {
+      return [...allCards].sort(compareCardsCurated);
+    }
+    if (state.mode === "chronological") {
+      return [...allCards].sort(compareCardsChronological);
+    }
+    if (state.mode === "walk") {
+      return [...allCards].sort(compareCardsWalk);
+    }
+    return shuffleCards(allCards, state.seed);
   }
 
   function updateControlsUI(): void {
@@ -318,22 +460,39 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     wall!.setAttribute("data-density", state.density);
     wall!.setAttribute("data-mode", state.mode);
 
-    if (state.mode === "series" && !state.activeSeries) {
+    const isContactSheet =
+      state.density === "contact" &&
+      !(state.mode === "series" && !state.activeSeries);
+    if (loupeBtn) {
+      loupeBtn.hidden = !isContactSheet;
+    }
+    if (!isContactSheet && contactLoupe.isActive()) {
+      contactLoupe.setActive(false);
+    }
+
+    if (state.mode === "series" && !state.activeSeries && state.density !== "table") {
       if (seriesBarEl) seriesBarEl.hidden = true;
+      if (monographLinkEl) monographLinkEl.hidden = true;
       if (statusEl) {
-        statusEl.textContent = `${seriesGroups.length} ${seriesGroups.length === 1 ? "series" : "series"} · ${allCards.length} photographs`;
+        statusEl.textContent = `${seriesGroups.length} series · ${allCards.length} photographs`;
       }
     } else if (state.mode === "series" && state.activeSeries) {
       const activeGroup = seriesGroups.find((g) => g.name === state.activeSeries);
       if (seriesBarEl) seriesBarEl.hidden = false;
       if (activeSeriesTitleEl) activeSeriesTitleEl.textContent = state.activeSeries;
+      if (monographLinkEl) {
+        monographLinkEl.href = `/series/${slugifySeries(state.activeSeries)}`;
+        monographLinkEl.hidden = false;
+      }
       if (statusEl && activeGroup) {
         statusEl.textContent = `${activeGroup.items.length} ${activeGroup.items.length === 1 ? "photograph" : "photographs"}`;
       }
     } else {
       if (seriesBarEl) seriesBarEl.hidden = true;
+      if (monographLinkEl) monographLinkEl.hidden = true;
       if (statusEl) {
-        statusEl.textContent = `${allCards.length} photographs · ${formatModeLabel(state.mode)}`;
+        const surfaceSuffix = state.density === "table" ? " · Table" : "";
+        statusEl.textContent = `${allCards.length} photographs · ${formatModeLabel(state.mode)}${surfaceSuffix}`;
       }
     }
   }
@@ -358,7 +517,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       stack.className = "gal-folio-stack";
       stack.setAttribute("aria-hidden", "true");
 
-      // Show up to 3 preview prints fanned inside the tactile paper sleeve
       const previews = group.items.slice(0, 3);
       for (let i = previews.length - 1; i >= 0; i--) {
         const card = previews[i];
@@ -414,6 +572,24 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   }
 
   function applyDomOrder(): void {
+    const ordered = computeOrderedCards();
+
+    // Studio Table 2D spatial canvas mode
+    if (state.density === "table" && studioTable) {
+      wall!.hidden = true;
+      if (foliosEl) foliosEl.hidden = true;
+      studioTable.render(
+        extractTableItems(ordered),
+        state.mode === "series" && !state.activeSeries,
+      );
+      studioTable.setActive(true);
+      updateControlsUI();
+      updateWalkAtmosphere();
+      return;
+    }
+
+    studioTable?.setActive(false);
+
     if (state.mode === "series" && !state.activeSeries) {
       wall!.hidden = true;
       if (foliosEl) {
@@ -421,6 +597,7 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
         foliosEl.hidden = false;
       }
       updateControlsUI();
+      updateWalkAtmosphere();
       return;
     }
 
@@ -428,19 +605,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     wall!.hidden = false;
 
     const fragment = document.createDocumentFragment();
-    let ordered: HTMLElement[];
-
-    if (state.mode === "series" && state.activeSeries) {
-      const group = seriesGroups.find((g) => g.name === state.activeSeries);
-      ordered = group ? [...group.items] : [];
-    } else if (state.mode === "curated") {
-      ordered = [...allCards].sort(compareCardsCurated);
-    } else if (state.mode === "chronological") {
-      ordered = [...allCards].sort(compareCardsChronological);
-    } else {
-      ordered = shuffleCards(allCards, state.seed);
-    }
-
     const visibleSet = new Set(ordered);
     for (const card of allCards) {
       card.hidden = !visibleSet.has(card);
@@ -448,6 +612,10 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
 
     ordered.forEach((card, idx) => {
       card.style.setProperty("--stagger-index", String(Math.min(idx, 8)));
+      const frameEl = card.querySelector<HTMLElement>(".gal-sheet-frame");
+      if (frameEl) {
+        frameEl.textContent = `${String(idx + 1).padStart(2, "0")}A`;
+      }
       fragment.append(card);
     });
     for (const card of allCards) {
@@ -458,13 +626,15 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
 
     updateControlsUI();
     wall!.append(fragment);
+    updateWalkAtmosphere();
   }
 
   function renderLayout(
     animate: boolean,
     opts: { explodeFromFolio?: HTMLElement } = {},
   ): void {
-    const shouldAnimate = animate && !prefersReducedMotion();
+    const shouldAnimate =
+      animate && !prefersReducedMotion() && state.density !== "table";
 
     if (!shouldAnimate) {
       applyDomOrder();
@@ -480,7 +650,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
     if (typeof startVT === "function") {
       const assignedNodes: HTMLElement[] = [];
 
-      // If exploding from a Folio folder, connect the 3 stacked prints directly to their grid cards!
       if (opts.explodeFromFolio) {
         const previewPrints = opts.explodeFromFolio.querySelectorAll<HTMLElement>(
           "[data-preview-slug]",
@@ -502,7 +671,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       }
 
       const transition = startVT.call(document, () => {
-        // Clear old preview names before assigning target names so no duplicates exist
         for (const node of assignedNodes) {
           node.style.viewTransitionName = "";
         }
@@ -528,9 +696,37 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       return;
     }
 
-    // Graceful fallback without View Transitions
     applyDomOrder();
   }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if ((event.key === "l" || event.key === "L") && state.density === "contact") {
+      event.preventDefault();
+      contactLoupe.toggle();
+    }
+  };
+
+  let scrollRaf = 0;
+  const onScroll = () => {
+    if (state.mode !== "walk") return;
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      updateWalkAtmosphere();
+    });
+  };
+
+  document.addEventListener("keydown", onKeyDown);
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   for (const btn of arrangementBtns) {
     if (btn.dataset.bound) continue;
@@ -539,7 +735,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       const nextMode = btn.dataset.arrangement as ArrangementMode | undefined;
       if (!nextMode) return;
 
-      // Clicking Shuffle ALWAYS deals a fresh random arrangement
       if (nextMode === "shuffled") {
         const nextSeed = Math.floor(Math.random() * 2147483647) || 1;
         state = { ...state, mode: "shuffled", seed: nextSeed, activeSeries: null };
@@ -552,7 +747,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
         return;
       }
 
-      // Clicking Series while inside an open series collapses back to all folders
       if (nextMode === "series") {
         if (state.mode === "series" && !state.activeSeries) return;
         state = { ...state, mode: "series", activeSeries: null };
@@ -588,6 +782,15 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       renderLayout(true);
     });
   }
+
+  teardownGallery = () => {
+    if (scrollRaf) cancelAnimationFrame(scrollRaf);
+    document.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("scroll", onScroll);
+    document.documentElement.style.removeProperty("--walk-tint");
+    studioTable?.destroy();
+    contactLoupe.destroy();
+  };
 
   saveGalleryState(state);
   renderLayout(false);

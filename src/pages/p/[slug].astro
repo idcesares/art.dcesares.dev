@@ -54,7 +54,11 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
   }}
   jsonLd={jsonLd}
 >
-  <div class="exh-shell">
+  <div
+    class="exh-shell"
+    data-exhibition-shell
+    style={photograph.pigment?.dominant ? `--exh-tint: ${photograph.pigment.dominant};` : undefined}
+  >
     <TopBar showBackToGallery={true}>
       <div slot="controls" class="gal-topbar-center">
         <span class="gal-status-label">
@@ -99,7 +103,7 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
       </div>
 
       <nav class="exh-nav" aria-label="Exhibition navigation">
-        <span class="exh-kbd-hint" aria-hidden="true">&larr;/&rarr; &middot; I &middot; Esc</span>
+        <span class="exh-kbd-hint" aria-hidden="true">&larr;/&rarr; &middot; Z &middot; D &middot; I &middot; Esc</span>
         {
           prevSlug && (
             <a
@@ -124,6 +128,32 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
             </a>
           )
         }
+        <button
+          type="button"
+          class="gal-icon-btn"
+          data-exh-loupe
+          aria-pressed="false"
+          title="Optical loupe (Z)"
+        >
+          Loupe
+        </button>
+        <button
+          type="button"
+          class="gal-icon-btn"
+          data-exh-darkroom
+          aria-pressed="false"
+          title="Darkroom matte surface (D)"
+        >
+          Darkroom
+        </button>
+        <a
+          class="gal-icon-btn"
+          href={`/diptych?left=${photograph.slug}${nextSlug ? `&right=${nextSlug}` : ""}`}
+          data-exh-pair
+          title="Compare side by side in Diptych Studio (P)"
+        >
+          Pair
+        </a>
         <button
           type="button"
           class="gal-icon-btn"

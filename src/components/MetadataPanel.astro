@@ -157,6 +157,28 @@ const seriesHref = editorial.series
     </dl>
   </section>
 
+  {
+    photograph.pigment && photograph.pigment.palette.length > 0 && (
+      <section class="exh-meta-section" aria-label="Extracted pigment palette">
+        <h3 class="exh-meta-heading">Pigment</h3>
+        <div class="exh-pigment-strip" role="group" aria-label="Photograph pigment swatches">
+          {photograph.pigment.palette.map((hex) => (
+            <button
+              type="button"
+              class="exh-pigment-swatch"
+              data-copy-hex={hex}
+              title={`Copy ${hex}`}
+              aria-label={`Copy pigment ${hex}`}
+            >
+              <span class="exh-pigment-chip" style={`background-color: ${hex};`}></span>
+              <span class="exh-pigment-code">{hex}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
   <p class="exh-copyright">
     &copy; {editorial.year ?? 2026} Isaac D'Césares. All rights reserved.
     Presented for viewing only; please contact the author before reproducing or

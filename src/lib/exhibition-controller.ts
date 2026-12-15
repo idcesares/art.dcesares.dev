@@ -1,4 +1,7 @@
 import { navigate } from "astro:transitions/client";
+import { createOpticalLoupe } from "./loupe-controller";
+
+const DARKROOM_KEY = "art-dcesares-darkroom";
 
 let teardownCurrent: (() => void) | null = null;
 let swapTeardownBound = false;
@@ -7,6 +10,22 @@ function cleanupExhibition(): void {
   if (teardownCurrent) {
     teardownCurrent();
     teardownCurrent = null;
+  }
+}
+
+function readDarkroom(): boolean {
+  try {
+    return sessionStorage.getItem(DARKROOM_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function saveDarkroom(active: boolean): void {
+  try {
+    sessionStorage.setItem(DARKROOM_KEY, String(active));
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -21,13 +40,37 @@ export function initExhibition(): void {
   const stage = document.querySelector<HTMLElement>("[data-exhibition-stage]");
   if (!stage) return;
 
-  const shell = document.querySelector<HTMLElement>(".exh-shell");
+  const shell = document.querySelector<HTMLElement>("[data-exhibition-shell]");
   const drawer = document.querySelector<HTMLElement>("[data-metadata-drawer]");
   const backdrop = document.querySelector<HTMLElement>("[data-drawer-backdrop]");
   const toggleBtn = document.querySelector<HTMLButtonElement>("[data-drawer-toggle]");
   const closeBtn = document.querySelector<HTMLButtonElement>("[data-drawer-close]");
   const prevLink = document.querySelector<HTMLAnchorElement>("[data-exh-prev]");
   const nextLink = document.querySelector<HTMLAnchorElement>("[data-exh-next]");
+  const pairLink = document.querySelector<HTMLAnchorElement>("[data-exh-pair]");
+  const loupeBtn = document.querySelector<HTMLButtonElement>("[data-exh-loupe]");
+  const darkroomBtn = document.querySelector<HTMLButtonElement>("[data-exh-darkroom]");
+  const swatchBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-copy-hex]"),
+  );
+
+  const loupe = createOpticalLoupe({
+    scope: stage,
+    imageSelector: ".exh-img",
+    zoom: 2.5,
+    size: 204,
+    toggleButton: loupeBtn,
+    allowAltPeek: true,
+  });
+
+  let darkroomOn = readDarkroom();
+  function applyDarkroom(next: boolean): void {
+    darkroomOn = next;
+    saveDarkroom(next);
+    shell?.setAttribute("data-darkroom", String(next));
+    darkroomBtn?.setAttribute("aria-pressed", String(next));
+  }
+  applyDarkroom(darkroomOn);
 
   function setDrawerOpen(open: boolean): void {
     if (!drawer || !backdrop) return;
@@ -39,6 +82,7 @@ export function initExhibition(): void {
       shell.inert = open;
     }
     if (open) {
+      loupe.setActive(false);
       requestAnimationFrame(() => closeBtn?.focus());
     } else {
       toggleBtn?.focus();
@@ -52,6 +96,26 @@ export function initExhibition(): void {
   const onToggleClick = () => setDrawerOpen(!isDrawerOpen());
   const onCloseClick = () => setDrawerOpen(false);
   const onBackdropClick = () => setDrawerOpen(false);
+  const onDarkroomClick = () => applyDarkroom(!darkroomOn);
+
+  const swatchHandlers: Array<{ btn: HTMLButtonElement; fn: () => void }> = [];
+  for (const btn of swatchBtns) {
+    const fn = () => {
+      const hex = btn.dataset.copyHex;
+      if (!hex) return;
+      const codeEl = btn.querySelector<HTMLElement>(".exh-pigment-code");
+      navigator.clipboard?.writeText(hex).catch(() => {});
+      if (codeEl) {
+        const orig = codeEl.textContent;
+        codeEl.textContent = "Copied";
+        window.setTimeout(() => {
+          codeEl.textContent = orig;
+        }, 900);
+      }
+    };
+    btn.addEventListener("click", fn);
+    swatchHandlers.push({ btn, fn });
+  }
 
   const onKeyDown = (event: KeyboardEvent) => {
     const aboutDialog = document.getElementById(
@@ -76,6 +140,9 @@ export function initExhibition(): void {
       if (isDrawerOpen()) {
         event.preventDefault();
         setDrawerOpen(false);
+      } else if (loupe.isActive()) {
+        event.preventDefault();
+        loupe.setActive(false);
       } else {
         event.preventDefault();
         navigate("/");
@@ -86,6 +153,26 @@ export function initExhibition(): void {
     if (event.key === "i" || event.key === "I") {
       event.preventDefault();
       setDrawerOpen(!isDrawerOpen());
+      return;
+    }
+
+    if (event.key === "z" || event.key === "Z") {
+      if (!isDrawerOpen()) {
+        event.preventDefault();
+        loupe.toggle();
+      }
+      return;
+    }
+
+    if (event.key === "d" || event.key === "D") {
+      event.preventDefault();
+      applyDarkroom(!darkroomOn);
+      return;
+    }
+
+    if ((event.key === "p" || event.key === "P") && pairLink?.getAttribute("href")) {
+      event.preventDefault();
+      navigate(pairLink.getAttribute("href") ?? "/diptych");
       return;
     }
 
@@ -109,7 +196,7 @@ export function initExhibition(): void {
     touchStartY = event.touches[0].clientY;
   };
   const onTouchEnd = (event: TouchEvent) => {
-    if (event.changedTouches.length !== 1 || isDrawerOpen()) return;
+    if (event.changedTouches.length !== 1 || isDrawerOpen() || loupe.isActive()) return;
     const dx = event.changedTouches[0].clientX - touchStartX;
     const dy = event.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
@@ -123,17 +210,23 @@ export function initExhibition(): void {
   toggleBtn?.addEventListener("click", onToggleClick);
   closeBtn?.addEventListener("click", onCloseClick);
   backdrop?.addEventListener("click", onBackdropClick);
+  darkroomBtn?.addEventListener("click", onDarkroomClick);
   document.addEventListener("keydown", onKeyDown);
   stage.addEventListener("touchstart", onTouchStart, { passive: true });
   stage.addEventListener("touchend", onTouchEnd, { passive: true });
 
   teardownCurrent = () => {
     if (shell) shell.inert = false;
+    loupe.destroy();
     toggleBtn?.removeEventListener("click", onToggleClick);
     closeBtn?.removeEventListener("click", onCloseClick);
     backdrop?.removeEventListener("click", onBackdropClick);
+    darkroomBtn?.removeEventListener("click", onDarkroomClick);
     document.removeEventListener("keydown", onKeyDown);
     stage.removeEventListener("touchstart", onTouchStart);
     stage.removeEventListener("touchend", onTouchEnd);
+    for (const { btn, fn } of swatchHandlers) {
+      btn.removeEventListener("click", fn);
+    }
   };
 }

@@ -75,6 +75,16 @@ describe("arrangePhotographs", () => {
     const slugs = arrangePhotographs(SAMPLE, "series").map((p) => p.slug);
     expect(slugs).toEqual(["beta", "alpha", "delta", "epsilon", "gamma"]);
   });
+
+  it("walk sorts from brightest daylight to darkest night", () => {
+    const withLight: Photograph[] = [
+      { ...makePhoto("night"), pigment: { dominant: "#111111", palette: [], luminance: 0.14, warmth: 0.1, lightPhase: "night" } },
+      { ...makePhoto("noon"), pigment: { dominant: "#eeeeee", palette: [], luminance: 0.82, warmth: 0.05, lightPhase: "daylight" } },
+      { ...makePhoto("dusk"), pigment: { dominant: "#776655", palette: [], luminance: 0.38, warmth: 0.15, lightPhase: "golden" } },
+    ];
+    const slugs = arrangePhotographs(withLight, "walk").map((p) => p.slug);
+    expect(slugs).toEqual(["noon", "dusk", "night"]);
+  });
 });
 
 describe("groupBySeries", () => {

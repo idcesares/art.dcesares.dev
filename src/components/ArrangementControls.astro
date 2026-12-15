@@ -25,7 +25,7 @@
             stroke-linejoin="round"
           />
         </svg>
-        <span>Shuffle</span>
+        <span class="gal-density-label">Shuffle</span>
       </button>
       <button
         type="button"
@@ -53,17 +53,26 @@
       >
         <span>Series</span>
       </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-arrangement="walk"
+        aria-pressed="false"
+        title="Walk through light from daylight to night"
+      >
+        <span>Walk</span>
+      </button>
     </div>
 
     <span class="gal-dock-sep" aria-hidden="true"></span>
 
-    <div class="gal-pill-group" role="group" aria-label="Density">
+    <div class="gal-pill-group" role="group" aria-label="Surface">
       <button
         type="button"
         class="gal-pill-btn"
         data-density-btn="editorial"
         aria-pressed="true"
-        aria-label="Editorial wall density"
+        aria-label="Editorial wall"
         title="Editorial wall"
       >
         <svg
@@ -86,8 +95,8 @@
         class="gal-pill-btn"
         data-density-btn="contact"
         aria-pressed="false"
-        aria-label="Grid density"
-        title="Grid"
+        aria-label="Contact sheet"
+        title="Contact sheet"
       >
         <svg
           class="gal-icon-svg"
@@ -104,7 +113,29 @@
           <rect x="6.5" y="7" width="3" height="3" />
           <rect x="11" y="7" width="3" height="3" />
         </svg>
-        <span class="gal-density-label">Grid</span>
+        <span class="gal-density-label">Sheet</span>
+      </button>
+      <button
+        type="button"
+        class="gal-pill-btn"
+        data-density-btn="table"
+        aria-pressed="false"
+        aria-label="Studio table spatial canvas"
+        title="Studio table (pan & zoom)"
+      >
+        <svg
+          class="gal-icon-svg"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3" width="5.5" height="4" transform="rotate(-6 4.75 5)" />
+          <rect x="8.5" y="4.5" width="5.5" height="4" transform="rotate(5 11.25 6.5)" />
+          <rect x="4.5" y="9.5" width="6" height="4" transform="rotate(-2 7.5 11.5)" />
+        </svg>
+        <span class="gal-density-label">Table</span>
       </button>
     </div>
   </div>

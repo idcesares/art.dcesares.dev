@@ -1,0 +1,184 @@
+---
+import AboutDialog from "../components/AboutDialog.astro";
+import TopBar from "../components/TopBar.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrangePhotographs } from "../lib/arrangements";
+import { loadPhotographCatalog } from "../lib/catalog";
+import type { DiptychCatalogItem } from "../lib/diptych-controller";
+import { buildDiptychJsonLd, SITE_URL } from "../lib/seo";
+
+const catalog = arrangePhotographs(await loadPhotographCatalog(), "curated");
+const initialLeft = catalog[0];
+const initialRight = catalog[1] ?? catalog[0];
+const siteBase = Astro.site?.toString() ?? SITE_URL;
+const jsonLd = buildDiptychJsonLd(siteBase, catalog);
+
+const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
+  slug: p.slug,
+  title: p.editorial.title,
+  location: p.editorial.location ?? "",
+  year: p.technical.capturedAt?.slice(0, 4) ?? (p.editorial.year ? String(p.editorial.year) : ""),
+  caption: p.editorial.caption ?? "",
+  src: p.image.fallbackSrc,
+  width: p.image.width,
+  height: p.image.height,
+  dominant: p.pigment?.dominant ?? "#7a746c",
+  palette: p.pigment?.palette ?? [],
+}));
+---
+
+<BaseLayout
+  title="Diptych Studio — art.dcesares.dev"
+  description="Pair two photographs side by side on an archival mat to explore visual echoes and tonal harmony."
+  canonicalPath="/diptych"
+  ogImage={
+    initialLeft
+      ? {
+          url: initialLeft.image.ogSrc,
+          width: initialLeft.image.width,
+          height: initialLeft.image.height,
+          alt: `Diptych Studio — ${initialLeft.editorial.title}`,
+        }
+      : undefined
+  }
+  jsonLd={jsonLd}
+>
+  <div class="dip-shell" data-diptych-studio>
+    <TopBar showBackToGallery={true}>
+      <span slot="controls" class="gal-status-label">Diptych Studio</span>
+    </TopBar>
+
+    <main id="main-content" class="dip-main" tabindex="-1">
+      <div class="dip-toolbar">
+        <div class="dip-selectors">
+          <label class="dip-select-wrap">
+            <span class="dip-select-label">Left Plate</span>
+            <select class="dip-select" data-diptych-select="left" aria-label="Choose left photograph">
+              {catalog.map((p) => (
+                <option value={p.slug} selected={p.slug === initialLeft?.slug}>
+                  {p.editorial.title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            class="gal-icon-btn"
+            data-diptych-swap
+            aria-label="Swap left and right photographs"
+            title="Swap plates"
+          >
+            &harr; Swap
+          </button>
+
+          <label class="dip-select-wrap">
+            <span class="dip-select-label">Right Plate</span>
+            <select class="dip-select" data-diptych-select="right" aria-label="Choose right photograph">
+              {catalog.map((p) => (
+                <option value={p.slug} selected={p.slug === initialRight?.slug}>
+                  {p.editorial.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div class="dip-actions">
+          <button type="button" class="gal-icon-btn" data-diptych-random>
+            Random Pair
+          </button>
+          <button
+            type="button"
+            class="gal-icon-btn"
+            data-diptych-darkroom
+            aria-pressed="false"
+          >
+            Darkroom
+          </button>
+          <button type="button" class="gal-icon-btn" data-diptych-copy>
+            Share Pair
+          </button>
+        </div>
+      </div>
+
+      {
+        initialLeft && initialRight ? (
+          <section class="dip-mat" aria-label="Side-by-side diptych comparison">
+            <figure class="dip-plate">
+              <a class="dip-plate-link" href={`/p/${initialLeft.slug}`} data-diptych-link="left">
+                <img
+                  src={initialLeft.image.fallbackSrc}
+                  alt={initialLeft.editorial.caption ?? initialLeft.editorial.title}
+                  width={initialLeft.image.width}
+                  height={initialLeft.image.height}
+                  class="dip-plate-img"
+                  data-diptych-img="left"
+                  data-protected-photo
+                  draggable="false"
+                />
+              </a>
+              <figcaption class="dip-plate-meta">
+                <span class="dip-plate-title" data-diptych-title="left">
+                  {initialLeft.editorial.title}
+                </span>
+                <span class="dip-plate-sub" data-diptych-sub="left">
+                  {[initialLeft.editorial.location, initialLeft.editorial.year].filter(Boolean).join(" · ")}
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure class="dip-plate">
+              <a class="dip-plate-link" href={`/p/${initialRight.slug}`} data-diptych-link="right">
+                <img
+                  src={initialRight.image.fallbackSrc}
+                  alt={initialRight.editorial.caption ?? initialRight.editorial.title}
+                  width={initialRight.image.width}
+                  height={initialRight.image.height}
+                  class="dip-plate-img"
+                  data-diptych-img="right"
+                  data-protected-photo
+                  draggable="false"
+                />
+              </a>
+              <figcaption class="dip-plate-meta">
+                <span class="dip-plate-title" data-diptych-title="right">
+                  {initialRight.editorial.title}
+                </span>
+                <span class="dip-plate-sub" data-diptych-sub="right">
+                  {[initialRight.editorial.location, initialRight.editorial.year].filter(Boolean).join(" · ")}
+                </span>
+              </figcaption>
+            </figure>
+          </section>
+        ) : (
+          <p class="mp-empty__body">Add photographs to compose a diptych.</p>
+        )
+      }
+
+      <div class="dip-harmony-wrap" aria-label="Shared tonal harmony">
+        <span class="gal-status-label">Tonal Conversation</span>
+        <div class="dip-harmony-bar" data-diptych-harmony></div>
+      </div>
+    </main>
+
+    <script
+      id="diptych-catalog-data"
+      type="application/json"
+      is:inline
+      set:html={JSON.stringify(serialized)}
+    />
+  </div>
+
+  <AboutDialog />
+
+  <script>
+    import { initDiptychStudio } from "../lib/diptych-controller";
+    import { initGlobalChrome } from "../lib/gallery-controller";
+
+    document.addEventListener("astro:page-load", () => {
+      initGlobalChrome();
+      initDiptychStudio();
+    });
+  </script>
+</BaseLayout>

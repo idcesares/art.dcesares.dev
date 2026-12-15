@@ -13,6 +13,21 @@ function getAspectCategory(width: number, height: number): string {
   if (ratio < 0.85) return "portrait";
   return "balanced";
 }
+
+function formatPhaseLabel(phase?: string): string {
+  switch (phase) {
+    case "daylight":
+      return "Daylight";
+    case "golden":
+      return "Golden Hour";
+    case "dusk":
+      return "Dusk";
+    case "night":
+      return "Night";
+    default:
+      return "Ambient";
+  }
+}
 ---
 
 {
@@ -51,10 +66,67 @@ function getAspectCategory(width: number, height: number): string {
             <span>All Series</span>
           </button>
           <h1 class="gal-active-series-title" data-active-series-title></h1>
+          <a
+            class="gal-icon-btn"
+            href="/series/"
+            data-series-monograph-link
+            hidden
+          >
+            <span>Open Monograph &rarr;</span>
+          </a>
         </div>
-        <p class="gal-status-label" data-gallery-status aria-live="polite">
-          {photographs.length} photographs &middot; Curated
-        </p>
+
+        <div class="gal-status-tools">
+          <button
+            type="button"
+            class="gal-icon-btn"
+            data-sheet-loupe-toggle
+            aria-pressed="false"
+            title="Toggle optical loupe (L or hold Alt)"
+            hidden
+          >
+            <svg
+              class="gal-icon-svg"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="M10.5 10.5L14 14M7 5v4M5 7h4" stroke-linecap="round" />
+            </svg>
+            <span>Loupe</span>
+          </button>
+          <a
+            class="gal-icon-btn"
+            href="/diptych"
+            title="Compare two photographs side by side"
+          >
+            <svg
+              class="gal-icon-svg"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              aria-hidden="true"
+            >
+              <rect x="2" y="3" width="5" height="10" />
+              <rect x="9" y="3" width="5" height="10" />
+            </svg>
+            <span>Diptych</span>
+          </a>
+          <p class="gal-status-label" data-gallery-status aria-live="polite">
+            {photographs.length} photographs &middot; Curated
+          </p>
+        </div>
+      </div>
+
+      <div class="gal-walk-ribbon" data-walk-ribbon hidden>
+        <span class="gal-walk-beacon" data-walk-beacon aria-hidden="true"></span>
+        <span class="gal-walk-caption" data-walk-caption>
+          Light Drift &middot; Daylight &rarr; Dusk &rarr; Night
+        </span>
       </div>
 
       <section
@@ -63,6 +135,61 @@ function getAspectCategory(width: number, height: number): string {
         aria-label="Photography series folders"
         hidden
       ></section>
+
+      <section
+        class="gal-table-shell"
+        data-studio-table
+        aria-label="Studio Table spatial canvas"
+        hidden
+      >
+        <div class="gal-table-viewport" data-table-viewport>
+          <div class="gal-table-stage" data-table-stage></div>
+          <div class="gal-table-hud" data-table-hud>
+            <div class="gal-table-controls" role="group" aria-label="Canvas zoom controls">
+              <button
+                type="button"
+                class="gal-table-hud-btn"
+                data-table-zoom-out
+                aria-label="Zoom out"
+                title="Zoom out (-)"
+              >
+                &minus;
+              </button>
+              <span class="gal-table-zoom-label" data-table-zoom-label>85%</span>
+              <button
+                type="button"
+                class="gal-table-hud-btn"
+                data-table-zoom-in
+                aria-label="Zoom in"
+                title="Zoom in (+)"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="gal-table-hud-btn"
+                data-table-fit
+                aria-label="Fit all photographs"
+                title="Fit view (0)"
+              >
+                Fit
+              </button>
+            </div>
+            <div
+              class="gal-table-minimap"
+              data-table-minimap
+              title="Click to jump across studio table"
+              aria-hidden="true"
+            >
+              <div class="gal-table-minimap-prints" data-table-minimap-prints></div>
+              <div class="gal-table-minimap-view" data-table-minimap-view></div>
+            </div>
+          </div>
+          <p class="gal-table-hint" aria-hidden="true">
+            Drag to pan &middot; Scroll to zoom &middot; Click any print to inspect
+          </p>
+        </div>
+      </section>
 
       <section
         class="gal-wall"
@@ -89,17 +216,36 @@ function getAspectCategory(width: number, height: number): string {
               : "(max-width: 639px) 96vw, (max-width: 1023px) 48vw, 33vw";
           const staggerIndex = Math.min(index, 8);
           const aspectRatio = (photo.image.width / photo.image.height).toFixed(4);
+          const frameCode = `${String(index + 1).padStart(2, "0")}A`;
+          const luminance = photo.pigment?.luminance ?? 0.5;
+          const lightPhase = photo.pigment?.lightPhase ?? "daylight";
+          const dominant = photo.pigment?.dominant ?? "";
+          const lensOrCamera =
+            photo.technical.lens ?? photo.technical.camera ?? yearLabel;
+          const walkMeta = [
+            formatPhaseLabel(lightPhase),
+            photo.technical.coordinates ?? photo.editorial.location,
+          ]
+            .filter(Boolean)
+            .join(" · ");
 
           return (
             <figure
               class="gal-photo-card"
-              style={`--stagger-index: ${staggerIndex}; --aspect-ratio: ${aspectRatio};`}
+              style={`--stagger-index: ${staggerIndex}; --aspect-ratio: ${aspectRatio};${dominant ? ` --photo-pigment: ${dominant};` : ""}`}
               data-photo-card
               data-slug={photo.slug}
               data-aspect={aspect}
               data-curated={curated}
               data-date={dateKey}
               data-series={photo.editorial.series ?? ""}
+              data-luminance={String(luminance)}
+              data-light-phase={lightPhase}
+              data-dominant={dominant}
+              data-location={photo.editorial.location ?? ""}
+              data-frame-code={frameCode}
+              data-title={photo.editorial.title}
+              data-year={yearLabel}
             >
               <a
                 class="gal-photo-link"
@@ -135,6 +281,14 @@ function getAspectCategory(width: number, height: number): string {
                 <span class="gal-photo-title">{photo.editorial.title}</span>
                 {yearLabel && <span class="gal-photo-year">{yearLabel}</span>}
               </figcaption>
+              <div class="gal-sheet-strip" aria-hidden="true">
+                <span class="gal-sheet-frame">{frameCode}</span>
+                <span class="gal-sheet-spec">{lensOrCamera || photo.editorial.title}</span>
+              </div>
+              <div class="gal-walk-strip" aria-hidden="true">
+                <span class="gal-walk-dot"></span>
+                <span class="gal-walk-info">{walkMeta}</span>
+              </div>
             </figure>
           );
         })}

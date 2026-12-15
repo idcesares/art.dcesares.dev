@@ -2,9 +2,20 @@ export type ArrangementMode =
   | "shuffled"
   | "curated"
   | "chronological"
-  | "series";
+  | "series"
+  | "walk";
 
-export type GalleryDensity = "editorial" | "contact";
+export type GalleryDensity = "editorial" | "contact" | "table";
+
+export type LightPhase = "daylight" | "golden" | "dusk" | "night";
+
+export interface PhotographPigment {
+  dominant: string;
+  palette: string[];
+  luminance: number;
+  warmth: number;
+  lightPhase: LightPhase;
+}
 
 export interface TechnicalMetadata {
   camera?: string;
@@ -43,6 +54,7 @@ export interface Photograph {
   image: PhotographImage;
   editorial: EditorialMetadata;
   technical: TechnicalMetadata;
+  pigment?: PhotographPigment;
 }
 
 export interface SeriesGroup {

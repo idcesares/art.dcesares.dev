@@ -4,6 +4,7 @@ import { getCollection } from "astro:content";
 import { extractTechnicalMetadata } from "./exif";
 import { generatePhotographDerivatives } from "./image-pipeline";
 import { createLocalMediaSource } from "./media-source";
+import { extractPhotographPigment } from "./pigment";
 import type { Photograph } from "./types";
 
 const PHOTOGRAPHS_DIR = path.resolve("src/content/photographs");
@@ -16,9 +17,10 @@ export async function loadPhotographCatalog(): Promise<Photograph[]> {
     entries.map(async (entry) => {
       const filePath = mediaSource.resolveFilePath(entry.data.filename);
       const buffer = await fs.readFile(filePath);
-      const [technical, image] = await Promise.all([
+      const [technical, image, pigment] = await Promise.all([
         extractTechnicalMetadata(buffer, entry.data.technicalOverrides),
         generatePhotographDerivatives(entry.id, buffer),
+        extractPhotographPigment(buffer),
       ]);
 
       return {
@@ -34,6 +36,7 @@ export async function loadPhotographCatalog(): Promise<Photograph[]> {
           curatedOrder: entry.data.curatedOrder,
         },
         technical,
+        pigment,
       } satisfies Photograph;
     }),
   );
