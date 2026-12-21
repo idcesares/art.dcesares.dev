@@ -64,19 +64,17 @@ const technicalRows: Array<{ label: string; value: string }> = [
 ].filter((row): row is { label: string; value: string } => row !== null);
 
 const seriesHref = editorial.series
-  ? `/series/${slugifySeries(editorial.series)}`
+  ? `/series/${slugifySeries(editorial.series)}/`
   : null;
 ---
 
-<div class="exh-drawer-backdrop" data-drawer-backdrop data-open="false"></div>
-
-<aside
+<dialog
   id="metadata-drawer"
   class="exh-drawer"
   data-metadata-drawer
   data-open="false"
   aria-label="Photograph metadata"
-  aria-hidden="true"
+  aria-describedby="photograph-caption"
 >
   <div class="exh-drawer-header">
     <h2 class="exh-drawer-title">{editorial.title}</h2>
@@ -90,7 +88,7 @@ const seriesHref = editorial.series
     </button>
   </div>
 
-  {editorial.caption && <p class="exh-caption">{editorial.caption}</p>}
+  <p class="exh-caption" id="photograph-caption">{editorial.caption ?? editorial.title}</p>
 
   <section class="exh-meta-section" aria-label="Editorial metadata">
     <h3 class="exh-meta-heading">Editorial</h3>
@@ -179,9 +177,10 @@ const seriesHref = editorial.series
     )
   }
 
+  <span class="mp-visually-hidden" role="status" data-copy-status></span>
   <p class="exh-copyright">
     &copy; {editorial.year ?? 2026} Isaac D'Césares. All rights reserved.
     Presented for viewing only; please contact the author before reproducing or
     reusing this photograph.
   </p>
-</aside>
+</dialog>

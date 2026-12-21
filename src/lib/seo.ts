@@ -51,13 +51,28 @@ function buildPersonEntity(siteUrl: string = SITE_URL) {
   };
 }
 
+function photographList(base: string, photographs: readonly Photograph[]) {
+  return {
+    "@type": "ItemList",
+    numberOfItems: photographs.length,
+    itemListElement: photographs.map((p, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      url: `${base}/p/${p.slug}/`,
+      name: p.editorial.title,
+    })),
+  };
+}
+
 export function buildWebsiteJsonLd(
   siteUrl: string,
   photographs: readonly Photograph[],
+  featured?: Photograph,
 ) {
   const base = siteUrl.replace(/\/+$/, "");
   const ordered = arrangePhotographs(photographs, "curated");
-  const cover = ordered[0];
+  const cover = featured ?? ordered[0];
+  const url = featured ? `${base}/` : `${base}/gallery/`;
 
   return {
     "@context": "https://schema.org",
@@ -79,15 +94,16 @@ export function buildWebsiteJsonLd(
       },
       {
         "@type": "ImageGallery",
-        "@id": `${base}/#gallery`,
-        name: "art.dcesares.dev — Photography",
-        url: `${base}/`,
+        "@id": `${url}#gallery`,
+        name: featured?.editorial.series ?? "art.dcesares.dev — Photography",
+        url,
+        isPartOf: { "@id": `${base}/#website` },
         description: `Exploratory photography showcase by ${AUTHOR_NAME}, ${AUTHOR_MOTTO}.`,
         creator: { "@id": `${MAIN_SITE_URL}/#person` },
         ...(cover
-          ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
+          ? { image: resolveAbsoluteUrl(base, cover.image.og.url) }
           : {}),
-        numberOfItems: ordered.length,
+        mainEntity: photographList(base, ordered),
       },
     ],
   };
@@ -95,8 +111,8 @@ export function buildWebsiteJsonLd(
 
 export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
   const base = siteUrl.replace(/\/+$/, "");
-  const pageUrl = `${base}/p/${photo.slug}`;
-  const imageUrl = resolveAbsoluteUrl(base, photo.image.ogSrc);
+  const pageUrl = `${base}/p/${photo.slug}/`;
+  const imageUrl = resolveAbsoluteUrl(base, photo.image.og.url);
 
   return {
     "@context": "https://schema.org",
@@ -108,10 +124,17 @@ export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
       `${photo.editorial.title} — photography by ${AUTHOR_NAME}.`,
     url: pageUrl,
     mainEntityOfPage: pageUrl,
-    contentUrl: imageUrl,
-    image: imageUrl,
-    width: photo.image.width,
-    height: photo.image.height,
+    image: {
+      "@type": "ImageObject",
+      contentUrl: imageUrl,
+      width: photo.image.og.width,
+      height: photo.image.og.height,
+      caption: photo.editorial.caption ?? photo.editorial.title,
+      creator: { "@id": `${MAIN_SITE_URL}/#person` },
+    },
+    ...(photo.editorial.series && {
+      isPartOf: { "@id": `${base}/series/${slugifySeries(photo.editorial.series)}/#series` },
+    }),
     creator: buildPersonEntity(base),
     copyrightHolder: { "@id": `${MAIN_SITE_URL}/#person` },
     copyrightNotice: `© ${photo.editorial.year ?? 2026} ${AUTHOR_NAME}. All rights reserved. Presented for viewing only.`,
@@ -142,7 +165,7 @@ export function buildSeriesJsonLd(
   photographs: readonly Photograph[],
 ) {
   const base = siteUrl.replace(/\/+$/, "");
-  const url = `${base}/series/${seriesSlug}`;
+  const url = `${base}/series/${seriesSlug}/`;
   const cover = photographs[0];
 
   return {
@@ -155,18 +178,9 @@ export function buildSeriesJsonLd(
     isPartOf: { "@id": `${base}/#website` },
     creator: buildPersonEntity(base),
     ...(cover
-      ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
+      ? { image: resolveAbsoluteUrl(base, cover.image.og.url) }
       : {}),
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: photographs.length,
-      itemListElement: photographs.map((p, idx) => ({
-        "@type": "ListItem",
-        position: idx + 1,
-        url: `${base}/p/${p.slug}`,
-        name: p.editorial.title,
-      })),
-    },
+    mainEntity: photographList(base, photographs),
   };
 }
 
@@ -175,7 +189,7 @@ export function buildDiptychJsonLd(
   photographs: readonly Photograph[],
 ) {
   const base = siteUrl.replace(/\/+$/, "");
-  const url = `${base}/diptych`;
+  const url = `${base}/diptych/`;
   const cover = photographs[0];
 
   return {
@@ -188,7 +202,7 @@ export function buildDiptychJsonLd(
     isPartOf: { "@id": `${base}/#website` },
     creator: buildPersonEntity(base),
     ...(cover
-      ? { image: resolveAbsoluteUrl(base, cover.image.ogSrc) }
+      ? { image: resolveAbsoluteUrl(base, cover.image.og.url) }
       : {}),
   };
 }
@@ -215,16 +229,16 @@ export function renderLlmsTxt(
     `- LinkedIn: [${LINKEDIN_URL}](${LINKEDIN_URL})`,
     `- ORCID: [${ORCID_URL}](${ORCID_URL})`,
     `- Design system: [The Membrane Palette](${DESIGN_SYSTEM_URL})`,
-    `- Diptych Studio (side-by-side comparison): [diptych](${base}/diptych)`,
+    `- Diptych Studio (side-by-side comparison): [diptych](${base}/diptych/)`,
     `- Complete machine-readable catalog: [llms-full.txt](${base}/llms-full.txt)`,
     `- Sitemap: [sitemap.xml](${base}/sitemap.xml)`,
     "",
     "## Viewing Surfaces",
     "",
-    `- Editorial Wall, Contact Sheet (with 2.4× Optical Loupe), Studio Table (2D pan & zoom canvas), and Light Walk (daylight-to-night sequence): [${base}/](${base}/)`,
+    `- [Featured series](${base}/) — illustrated introduction and interactive filmstrip`,
+    `- [Gallery](${base}/gallery/) — editorial wall, contact sheet, studio table and light walk`,
     `- Monograph Photobook Spreads: available on every Series page`,
     `- Exhibition View: full-viewport inspection with Darkroom Mode, Adaptive Paper Wash, Optical Loupe, and 5-swatch Pigment Strip`,
-    `- Diptych Studio: [${base}/diptych](${base}/diptych)`,
     "",
     "## Series",
     "",
@@ -233,7 +247,7 @@ export function renderLlmsTxt(
   for (const group of groups) {
     const slug = slugifySeries(group.name);
     lines.push(
-      `- [${group.name}](${base}/series/${slug}): ${group.photographs.length} ${group.photographs.length === 1 ? "photograph" : "photographs"}`,
+      `- [${group.name}](${base}/series/${slug}/): ${group.photographs.length} ${group.photographs.length === 1 ? "photograph" : "photographs"}`,
     );
   }
 
@@ -243,7 +257,7 @@ export function renderLlmsTxt(
       .filter(Boolean)
       .join(", ");
     const suffix = context ? ` — ${context}` : "";
-    lines.push(`- [${photo.editorial.title}](${base}/p/${photo.slug})${suffix}`);
+    lines.push(`- [${photo.editorial.title}](${base}/p/${photo.slug}/)${suffix}`);
   }
 
   lines.push(
@@ -270,9 +284,9 @@ export function renderLlmsFullTxt(
     "",
     `> Personal photography showcase by ${AUTHOR_NAME} (${AUTHOR_MOTTO}).`,
     `> Main site: ${MAIN_SITE_URL} | Instagram: ${INSTAGRAM_URL} (${INSTAGRAM_HANDLE}) | GitHub: ${GITHUB_URL} | LinkedIn: ${LINKEDIN_URL} | ORCID: ${ORCID_URL}`,
-    `> Design system: ${DESIGN_SYSTEM_URL} | Gallery: ${base}/ | Diptych Studio: ${base}/diptych`,
+    `> Design system: ${DESIGN_SYSTEM_URL} | Gallery: ${base}/gallery/ | Diptych Studio: ${base}/diptych/`,
     "",
-    `Total photographs: ${ordered.length} across ${groups.length} ${groups.length === 1 ? "series" : "series"}.`,
+    `Total photographs: ${ordered.length} across ${groups.length} series.`,
     "",
   ];
 
@@ -281,14 +295,14 @@ export function renderLlmsFullTxt(
     lines.push(
       `## Series: ${group.name}`,
       "",
-      `- URL: ${base}/series/${seriesSlug}`,
+      `- URL: ${base}/series/${seriesSlug}/`,
       `- Count: ${group.photographs.length}`,
       "",
     );
 
     for (const photo of group.photographs) {
       lines.push(`### ${photo.editorial.title}`, "");
-      lines.push(`- URL: ${base}/p/${photo.slug}`);
+      lines.push(`- URL: ${base}/p/${photo.slug}/`);
       if (photo.editorial.caption) {
         lines.push(`- Caption: ${photo.editorial.caption}`);
       }
@@ -348,13 +362,14 @@ export function renderSitemapXml(
 
   const urls: Array<{ loc: string; priority: string }> = [
     { loc: `${base}/`, priority: "1.0" },
-    { loc: `${base}/diptych`, priority: "0.7" },
+    { loc: `${base}/gallery/`, priority: "0.9" },
+    { loc: `${base}/diptych/`, priority: "0.7" },
     ...groups.map((g) => ({
-      loc: `${base}/series/${slugifySeries(g.name)}`,
+      loc: `${base}/series/${slugifySeries(g.name)}/`,
       priority: "0.8",
     })),
     ...ordered.map((p) => ({
-      loc: `${base}/p/${p.slug}`,
+      loc: `${base}/p/${p.slug}/`,
       priority: "0.7",
     })),
   ];

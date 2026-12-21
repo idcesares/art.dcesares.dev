@@ -2,12 +2,13 @@
 ---
 
 <nav class="gal-dock-wrap" aria-label="Gallery controls">
-  <div class="gal-dock" role="toolbar" aria-label="Arrangement and density">
+  <div class="gal-dock" role="group" aria-label="Arrangement and density">
     <div class="gal-pill-group" role="group" aria-label="Arrangement">
       <button
         type="button"
         class="gal-pill-btn"
         data-arrangement="shuffled"
+        aria-label="Shuffle"
         aria-pressed="false"
         title="Shuffle gallery (click again to reshuffle)"
       >
@@ -40,10 +41,9 @@
         class="gal-pill-btn"
         data-arrangement="chronological"
         aria-pressed="false"
-        aria-label="Chronological"
       >
         <span class="gal-label-full">Chronological</span>
-        <span class="gal-label-short" aria-hidden="true">Recent</span>
+        <span class="gal-label-short">Recent</span>
       </button>
       <button
         type="button"

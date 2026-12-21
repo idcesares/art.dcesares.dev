@@ -41,8 +41,7 @@ export function initExhibition(): void {
   if (!stage) return;
 
   const shell = document.querySelector<HTMLElement>("[data-exhibition-shell]");
-  const drawer = document.querySelector<HTMLElement>("[data-metadata-drawer]");
-  const backdrop = document.querySelector<HTMLElement>("[data-drawer-backdrop]");
+  const drawer = document.querySelector<HTMLDialogElement>("[data-metadata-drawer]");
   const toggleBtn = document.querySelector<HTMLButtonElement>("[data-drawer-toggle]");
   const closeBtn = document.querySelector<HTMLButtonElement>("[data-drawer-close]");
   const prevLink = document.querySelector<HTMLAnchorElement>("[data-exh-prev]");
@@ -73,18 +72,14 @@ export function initExhibition(): void {
   applyDarkroom(darkroomOn);
 
   function setDrawerOpen(open: boolean): void {
-    if (!drawer || !backdrop) return;
-    drawer.setAttribute("data-open", String(open));
-    drawer.setAttribute("aria-hidden", String(!open));
-    backdrop.setAttribute("data-open", String(open));
+    if (!drawer) return;
+    drawer.dataset.open = String(open);
     toggleBtn?.setAttribute("aria-expanded", String(open));
-    if (shell) {
-      shell.inert = open;
-    }
     if (open) {
       loupe.setActive(false);
-      requestAnimationFrame(() => closeBtn?.focus());
+      drawer.showModal();
     } else {
+      drawer.close();
       toggleBtn?.focus();
     }
   }
@@ -95,16 +90,27 @@ export function initExhibition(): void {
 
   const onToggleClick = () => setDrawerOpen(!isDrawerOpen());
   const onCloseClick = () => setDrawerOpen(false);
-  const onBackdropClick = () => setDrawerOpen(false);
+  const onBackdropClick = (event: MouseEvent) => {
+    if (drawer && event.target === drawer && event.clientX < drawer.getBoundingClientRect().left) {
+      setDrawerOpen(false);
+    }
+  };
   const onDarkroomClick = () => applyDarkroom(!darkroomOn);
 
   const swatchHandlers: Array<{ btn: HTMLButtonElement; fn: () => void }> = [];
   for (const btn of swatchBtns) {
-    const fn = () => {
+    const fn = async () => {
       const hex = btn.dataset.copyHex;
       if (!hex) return;
       const codeEl = btn.querySelector<HTMLElement>(".exh-pigment-code");
-      navigator.clipboard?.writeText(hex).catch(() => {});
+      const status = drawer?.querySelector<HTMLElement>("[data-copy-status]");
+      try {
+        await navigator.clipboard.writeText(hex);
+        if (status) status.textContent = `Copied ${hex}`;
+      } catch {
+        if (status) status.textContent = `Could not copy ${hex}`;
+        return;
+      }
       if (codeEl) {
         const orig = codeEl.textContent;
         codeEl.textContent = "Copied";
@@ -124,7 +130,7 @@ export function initExhibition(): void {
     const searchDialog = document.getElementById(
       "search-dialog",
     ) as HTMLDialogElement | null;
-    if (aboutDialog?.open || searchDialog?.open) return;
+    if (aboutDialog?.open || searchDialog?.open || event.ctrlKey || event.metaKey || event.altKey) return;
 
     const target = event.target as HTMLElement | null;
     if (
@@ -145,7 +151,7 @@ export function initExhibition(): void {
         loupe.setActive(false);
       } else {
         event.preventDefault();
-        navigate("/");
+        navigate("/gallery/");
       }
       return;
     }
@@ -155,6 +161,8 @@ export function initExhibition(): void {
       setDrawerOpen(!isDrawerOpen());
       return;
     }
+
+    if (isDrawerOpen()) return;
 
     if (event.key === "z" || event.key === "Z") {
       if (!isDrawerOpen()) {
@@ -172,7 +180,7 @@ export function initExhibition(): void {
 
     if ((event.key === "p" || event.key === "P") && pairLink?.getAttribute("href")) {
       event.preventDefault();
-      navigate(pairLink.getAttribute("href") ?? "/diptych");
+      navigate(pairLink.getAttribute("href") ?? "/diptych/");
       return;
     }
 
@@ -209,18 +217,19 @@ export function initExhibition(): void {
 
   toggleBtn?.addEventListener("click", onToggleClick);
   closeBtn?.addEventListener("click", onCloseClick);
-  backdrop?.addEventListener("click", onBackdropClick);
+  drawer?.addEventListener("click", onBackdropClick);
+  drawer?.addEventListener("cancel", onCloseClick);
   darkroomBtn?.addEventListener("click", onDarkroomClick);
   document.addEventListener("keydown", onKeyDown);
   stage.addEventListener("touchstart", onTouchStart, { passive: true });
   stage.addEventListener("touchend", onTouchEnd, { passive: true });
 
   teardownCurrent = () => {
-    if (shell) shell.inert = false;
+    drawer?.removeEventListener("cancel", onCloseClick);
     loupe.destroy();
     toggleBtn?.removeEventListener("click", onToggleClick);
     closeBtn?.removeEventListener("click", onCloseClick);
-    backdrop?.removeEventListener("click", onBackdropClick);
+    drawer?.removeEventListener("click", onBackdropClick);
     darkroomBtn?.removeEventListener("click", onDarkroomClick);
     document.removeEventListener("keydown", onKeyDown);
     stage.removeEventListener("touchstart", onTouchStart);

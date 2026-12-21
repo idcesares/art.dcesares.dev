@@ -2,6 +2,7 @@ export interface TablePrintItem {
   slug: string;
   href: string;
   title: string;
+  description: string;
   year: string;
   location: string;
   series: string;
@@ -36,6 +37,7 @@ function deterministicTilt(slug: string): number {
 function layoutPrints(
   items: TablePrintItem[],
   groupedBySeries: boolean,
+  compact: boolean,
 ): { prints: PlacedPrint[]; bounds: { minX: number; minY: number; maxX: number; maxY: number } } {
   const prints: PlacedPrint[] = [];
   if (items.length === 0) {
@@ -46,61 +48,31 @@ function layoutPrints(
   const gapX = 96;
   const gapY = 108;
 
-  if (groupedBySeries) {
-    const groups = new Map<string, TablePrintItem[]>();
-    for (const item of items) {
-      const key = item.series || "Unseriesed";
-      const list = groups.get(key) ?? [];
-      list.push(item);
-      groups.set(key, list);
-    }
+  const groups = new Map<string, TablePrintItem[]>();
+  for (const item of items) {
+    const key = groupedBySeries ? item.series : "";
+    const list = groups.get(key) ?? [];
+    list.push(item);
+    groups.set(key, list);
+  }
 
-    let clusterX = 0;
-    for (const [, groupItems] of groups.entries()) {
-      const cols = Math.max(2, Math.ceil(Math.sqrt(groupItems.length)));
-      let maxRowX = clusterX;
-      groupItems.forEach((item, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        const ar = Math.max(0.55, Math.min(1.9, item.aspectRatio || 1.33));
-        const w = Math.round(baseH * ar);
-        const h = baseH;
-        const staggerY = col % 2 === 1 ? 34 : 0;
-        const x = clusterX + col * (380 + gapX);
-        const y = row * (h + gapY) + staggerY;
-        maxRowX = Math.max(maxRowX, x + w);
-        prints.push({
-          ...item,
-          x,
-          y,
-          w,
-          h,
-          rotate: deterministicTilt(item.slug),
-        });
-      });
-      clusterX = maxRowX + 240;
-    }
-  } else {
-    const cols = Math.max(3, Math.ceil(Math.sqrt(items.length * 1.35)));
-    items.forEach((item, idx) => {
+  // Advance by each print's real width so landscape frames cannot overlap.
+  let clusterX = 0;
+  for (const group of groups.values()) {
+    const cols = Math.max(2, Math.ceil(Math.sqrt(group.length * (compact ? 0.55 : 1.35))));
+    let x = clusterX;
+    let right = clusterX;
+    group.forEach((item, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const ar = Math.max(0.55, Math.min(1.9, item.aspectRatio || 1.33));
-      const h = baseH;
-      const w = Math.round(baseH * ar);
-      const staggerY = col % 2 === 1 ? 42 : 0;
-      const staggerX = row % 2 === 1 ? 36 : 0;
-      const x = col * (390 + gapX) + staggerX;
-      const y = row * (h + gapY) + staggerY;
-      prints.push({
-        ...item,
-        x,
-        y,
-        w,
-        h,
-        rotate: deterministicTilt(item.slug),
-      });
+      if (!col) x = clusterX + (row % 2 ? 36 : 0);
+      const w = Math.round(baseH * (item.aspectRatio || 1.33)) + 22; // mat and border
+      const y = row * (baseH + gapY) + (col % 2 ? 34 : 0);
+      prints.push({ ...item, x, y, w, h: baseH, rotate: deterministicTilt(item.slug) });
+      right = Math.max(right, x + w);
+      x += w + gapX;
     });
+    clusterX = right + 240;
   }
 
   let minX = Infinity;
@@ -155,11 +127,11 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
   let velocityX = 0;
   let velocityY = 0;
 
-  const MIN_SCALE = 0.35;
+  let minScale = 0.35;
   const MAX_SCALE = 1.85;
 
   function clampScale(s: number): number {
-    return Math.max(MIN_SCALE, Math.min(MAX_SCALE, s));
+    return Math.max(minScale, Math.min(MAX_SCALE, s));
   }
 
   function applyTransform(): void {
@@ -214,6 +186,14 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
   }
 
   function scheduleTick(): void {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      velocityX = velocityY = 0;
+      camX = targetX;
+      camY = targetY;
+      camScale = targetScale;
+      applyTransform();
+      return;
+    }
     if (rafId) return;
     rafId = requestAnimationFrame(tick);
   }
@@ -266,9 +246,8 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
     const bh = Math.max(1, bounds.maxY - bounds.minY);
     const padX = Math.min(80, rect.width * 0.06);
     const padY = Math.min(80, rect.height * 0.08);
-    const fitScale = clampScale(
-      Math.min((rect.width - padX * 2) / bw, (rect.height - padY * 2) / bh, 0.95),
-    );
+    const fitScale = Math.min((rect.width - padX * 2) / bw, (rect.height - padY * 2) / bh, 0.95);
+    minScale = Math.min(0.35, fitScale);
 
     const centerX = (bounds.minX + bounds.maxX) / 2;
     const centerY = (bounds.minY + bounds.maxY) / 2;
@@ -357,12 +336,9 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
   };
 
   const onWheel = (e: WheelEvent) => {
-    if (!active) return;
+    if (!active || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) {
-      const factor = Math.exp(-e.deltaY * 0.004);
-      zoomAroundPoint(targetScale * factor, e.clientX, e.clientY);
-    } else if (Math.abs(e.deltaX) > 1) {
+    if (Math.abs(e.deltaX) > 1) {
       targetX -= e.deltaX;
       targetY -= e.deltaY;
       scheduleTick();
@@ -387,7 +363,7 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!active) return;
+    if (!active || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -411,7 +387,7 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
   const onZoomOut = () => zoomCenter(1 / 1.22);
   const onFit = () => fitToViewport(false);
   const onResize = () => {
-    if (active) updateMinimapViewport();
+    if (active) fitToViewport(true);
   };
 
   viewport.addEventListener("pointerdown", onPointerDown);
@@ -429,7 +405,7 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
 
   return {
     render(items: TablePrintItem[], groupedBySeries: boolean) {
-      const laid = layoutPrints(items, groupedBySeries);
+      const laid = layoutPrints(items, groupedBySeries, window.innerWidth <= 640);
       placed = laid.prints;
       bounds = laid.bounds;
 
@@ -440,7 +416,16 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
         const card = document.createElement("a");
         card.className = "gal-table-print";
         card.href = p.href;
-        card.setAttribute("aria-label", `Inspect ${p.title}`);
+        if (p.description) card.setAttribute("aria-description", p.description);
+        card.addEventListener("focus", () => {
+          if (!card.matches(":focus-visible")) return;
+          // Pan the canvas to the focused print, including after manual zoom.
+          velocityX = velocityY = 0;
+          camX = targetX = viewport.clientWidth / 2 - (p.x + p.w / 2) * camScale;
+          camY = targetY = viewport.clientHeight / 2 - (p.y + p.h / 2) * camScale;
+          targetScale = camScale;
+          applyTransform();
+        });
         card.style.left = `${p.x}px`;
         card.style.top = `${p.y}px`;
         card.style.width = `${p.w}px`;
@@ -455,7 +440,7 @@ export function createStudioTable(container: HTMLElement): StudioTableHandle {
 
         const img = document.createElement("img");
         img.src = p.src;
-        img.alt = p.title;
+        img.alt = "";
         img.draggable = false;
         img.setAttribute("data-protected-photo", "");
         frame.append(img);

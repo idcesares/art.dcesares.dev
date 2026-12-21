@@ -18,7 +18,7 @@ function makePhoto(
       exhibitionAvifSrcset: `/${slug}.avif ${width}w`,
       exhibitionWebpSrcset: `/${slug}.webp ${width}w`,
       fallbackSrc: `/${slug}.webp`,
-      ogSrc: `/og-${slug}.webp`,
+      og: { url: `/og-${slug}.webp`, width: 449, height: 800 },
     },
     editorial: {
       title: slug,

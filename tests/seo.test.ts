@@ -21,7 +21,7 @@ const SAMPLE_PHOTOS: Photograph[] = [
       exhibitionAvifSrcset: "https://photos.dcesares.dev/prainha.avif 575w",
       exhibitionWebpSrcset: "/media/a9f3e2c18b407d12.webp 575w",
       fallbackSrc: "/media/a9f3e2c18b407d12.webp",
-      ogSrc: "/media/og/a9f3e2c18b407d12.webp",
+      og: { url: "/media/og/a9f3e2c18b407d12.webp", width: 449, height: 800 },
     },
     editorial: {
       title: "Under the Umbrellas",
@@ -65,8 +65,26 @@ describe("SEO JSON-LD builders", () => {
     const ld = buildPhotographJsonLd("https://art.dcesares.dev", SAMPLE_PHOTOS[0]);
     expect(ld["@type"]).toBe("Photograph");
     expect(ld.name).toBe("Under the Umbrellas");
-    expect(ld.contentUrl).toBe("https://art.dcesares.dev/media/og/a9f3e2c18b407d12.webp");
+    expect(ld.image).toMatchObject({
+      "@type": "ImageObject",
+      contentUrl: "https://art.dcesares.dev/media/og/a9f3e2c18b407d12.webp",
+      width: 449,
+      height: 800,
+    });
+    expect(ld.isPartOf?.["@id"]).toBe("https://art.dcesares.dev/series/saude-rio-de-janeiro/#series");
     expect(ld.creator.url).toBe("https://dcesares.dev");
+  });
+
+  it("distinguishes the featured series from the complete gallery", () => {
+    const site = "https://art.dcesares.dev/";
+    const home = buildWebsiteJsonLd(site, SAMPLE_PHOTOS, SAMPLE_PHOTOS[0]);
+    const gallery = buildWebsiteJsonLd(site, SAMPLE_PHOTOS);
+    expect(home["@graph"]).toContainEqual(expect.objectContaining({
+      url: site, name: "Saúde, Rio de Janeiro",
+      mainEntity: expect.objectContaining({ "@type": "ItemList", numberOfItems: 1 }),
+    }));
+    expect(gallery["@graph"]).toContainEqual(expect.objectContaining({ url: site + "gallery/" }));
+    expect(renderLlmsTxt(site, SAMPLE_PHOTOS)).toContain("[Gallery](" + site + "gallery/)");
   });
 
   it("builds Series CollectionPage schema with canonical series URL", () => {
@@ -77,7 +95,7 @@ describe("SEO JSON-LD builders", () => {
       SAMPLE_PHOTOS,
     );
     expect(ld["@type"]).toBe("CollectionPage");
-    expect(ld.url).toBe("https://art.dcesares.dev/series/saude-rio-de-janeiro");
+    expect(ld.url).toBe("https://art.dcesares.dev/series/saude-rio-de-janeiro/");
   });
 });
 
@@ -86,10 +104,10 @@ describe("GEO llms.txt, llms-full.txt, and sitemap.xml", () => {
     const txt = renderLlmsTxt("https://art.dcesares.dev", SAMPLE_PHOTOS);
     expect(txt).toContain("https://dcesares.dev");
     expect(txt).toContain("https://www.instagram.com/dcesares.art");
-    expect(txt).toContain("https://art.dcesares.dev/diptych");
+    expect(txt).toContain("https://art.dcesares.dev/diptych/");
     expect(txt).toContain("https://art.dcesares.dev/llms-full.txt");
-    expect(txt).toContain("https://art.dcesares.dev/series/saude-rio-de-janeiro");
-    expect(txt).toContain("https://art.dcesares.dev/p/prainha-umbrellas");
+    expect(txt).toContain("https://art.dcesares.dev/series/saude-rio-de-janeiro/");
+    expect(txt).toContain("https://art.dcesares.dev/p/prainha-umbrellas/");
     expect(txt).not.toMatch(/UFRJ|master/i);
   });
 
@@ -105,8 +123,9 @@ describe("GEO llms.txt, llms-full.txt, and sitemap.xml", () => {
   it("renders valid sitemap.xml including home, diptych, series, and photograph URLs", () => {
     const xml = renderSitemapXml("https://art.dcesares.dev", SAMPLE_PHOTOS);
     expect(xml).toContain("<loc>https://art.dcesares.dev/</loc>");
-    expect(xml).toContain("<loc>https://art.dcesares.dev/diptych</loc>");
-    expect(xml).toContain("<loc>https://art.dcesares.dev/series/saude-rio-de-janeiro</loc>");
-    expect(xml).toContain("<loc>https://art.dcesares.dev/p/prainha-umbrellas</loc>");
+    expect(xml).toContain("<loc>https://art.dcesares.dev/gallery/</loc>");
+    expect(xml).toContain("<loc>https://art.dcesares.dev/diptych/</loc>");
+    expect(xml).toContain("<loc>https://art.dcesares.dev/series/saude-rio-de-janeiro/</loc>");
+    expect(xml).toContain("<loc>https://art.dcesares.dev/p/prainha-umbrellas/</loc>");
   });
 });

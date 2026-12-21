@@ -239,7 +239,6 @@ export function initGlobalChrome(): void {
   }
 
   const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
-  const themeLabel = document.querySelector<HTMLElement>("[data-theme-label]");
 
   function syncThemeButton(): void {
     const current =
@@ -248,9 +247,6 @@ export function initGlobalChrome(): void {
         : "dark";
     if (themeBtn) {
       themeBtn.setAttribute("aria-pressed", String(current === "light"));
-    }
-    if (themeLabel) {
-      themeLabel.textContent = current === "dark" ? "Light" : "Dark";
     }
   }
 
@@ -296,7 +292,7 @@ export function initGlobalChrome(): void {
   }
 }
 
-export function initGallery(options: { isSwap?: boolean } = {}): void {
+export function initGallery(): void {
   cleanupGallery();
 
   if (!gallerySwapBound) {
@@ -370,6 +366,7 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
         slug: card.dataset.slug ?? String(idx),
         href: link?.getAttribute("href") ?? "/",
         title: card.dataset.title ?? "",
+        description: img?.alt ?? "",
         year: card.dataset.year ?? "",
         location: card.dataset.location ?? "",
         series: card.dataset.series ?? "",
@@ -481,7 +478,7 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       if (seriesBarEl) seriesBarEl.hidden = false;
       if (activeSeriesTitleEl) activeSeriesTitleEl.textContent = state.activeSeries;
       if (monographLinkEl) {
-        monographLinkEl.href = `/series/${slugifySeries(state.activeSeries)}`;
+        monographLinkEl.href = `/series/${slugifySeries(state.activeSeries)}/`;
         monographLinkEl.hidden = false;
       }
       if (statusEl && activeGroup) {
@@ -508,10 +505,6 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
       if (group.isUnseriesed) {
         btn.setAttribute("data-unseriesed", "true");
       }
-      btn.setAttribute(
-        "aria-label",
-        `Open ${group.name} series (${group.items.length} photographs)`,
-      );
 
       const stack = document.createElement("div");
       stack.className = "gal-folio-stack";
@@ -700,6 +693,7 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
     const target = event.target as HTMLElement | null;
     if (
       target &&
@@ -795,7 +789,7 @@ export function initGallery(options: { isSwap?: boolean } = {}): void {
   saveGalleryState(state);
   renderLayout(false);
 
-  if (!hasCompletedInitialLoad && !options.isSwap && !prefersReducedMotion()) {
+  if (!hasCompletedInitialLoad && !prefersReducedMotion()) {
     hasCompletedInitialLoad = true;
     if (!wall.hidden) {
       wall.setAttribute("data-entering", "true");

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   art.dcesares.dev — Gallery Extension Layer over The Membrane Palette v2.2.0
+   art.dcesares.dev — Gallery Extension Layer over The Membrane Palette
    Archival paper-like presentation strictly on Membrane semantic tokens;
    preserves uncropped 0px photograph framing and whisper-quiet gallery chrome.
    ========================================================================== */
@@ -158,7 +158,7 @@ body {
 .gal-brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: clamp(12px, 1.45vw, 26px);
   color: var(--color-text-primary);
   text-decoration: none;
   font-family: var(--font-serif);
@@ -169,8 +169,7 @@ body {
 
 .gal-brand-mark {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: clamp(28px, 2.75vw, 44px);
   flex-shrink: 0;
   transition: transform var(--transition-fast);
 }
@@ -216,14 +215,62 @@ body {
     transform var(--transition-fast);
 }
 
-.gal-kbd-pill {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: var(--color-text-tertiary);
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  border: var(--border-default);
-  line-height: 1.3;
+/* A compact masthead leaves the full frame clear in the exhibition. */
+.gal-topbar:not([data-exhibition-bar]) {
+  display: flex;
+  justify-content: space-between;
+  min-height: clamp(4rem, 8.4svh, 5.5rem);
+  padding-inline: 4%;
+  background: var(--color-bg-primary);
+}
+.gal-topbar:not([data-exhibition-bar])::after {
+  inset-inline: 4%;
+  background: var(--color-text-secondary);
+}
+.gal-topbar-center:empty { display: none; }
+.gal-brand-mark svg { display: block; width: 100%; }
+.gal-brand-mark path { fill: currentColor; }
+.gal-brand-name {
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  font-weight: 450;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  padding-left: clamp(12px, 1.45vw, 26px);
+  border-left: 1px solid currentColor;
+}
+.gal-topbar .gal-topbar-right {
+  gap: clamp(.75rem, 2.3vw, 2.5rem);
+}
+.gal-topbar .gal-icon-btn {
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  min-height: 44px;
+  border: none;
+  border-radius: 0;
+  color: var(--color-text-primary);
+  padding: 0;
+  letter-spacing: -.02em;
+}
+.gal-topbar .gal-icon-btn:hover, .gal-brand:hover {
+  background: none;
+  color: var(--color-action-primary);
+}
+.gal-topbar .gal-icon-svg { width: 1.16em; height: 1.16em; }
+.gal-topbar [data-theme-toggle] .gal-icon-svg { width: 1.36em; height: 1.36em; }
+@media (max-width: 760px) {
+  .gal-topbar .gal-topbar-right { gap: .75rem; }
+  .gal-topbar .gal-icon-btn { font-size: .9rem; }
+  .gal-topbar [data-search-open] span,
+  .gal-brand-name { display: none; }
+  .gal-topbar .gal-topbar-right button { justify-content: center; min-width: 32px; }
+  .gal-topbar .gal-icon-svg { width: 1.25rem; height: 1.25rem; }
+  .gal-topbar[data-exhibition-bar] { grid-template-columns: auto 1fr auto; }
+}
+@media (max-width: 520px) {
+  .gal-topbar[data-exhibition-bar]:has([data-series-view]) .gal-topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .gal-topbar[data-exhibition-bar] .gal-topbar-right { grid-column: 3; grid-row: 1; }
 }
 
 .gal-icon-btn[hidden] {
@@ -234,34 +281,31 @@ body {
   transform: scale(0.97);
 }
 
-/* ---------- Viewport-Pinned Membrane Control Dock ---------- */
-.gal-dock-wrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: max(var(--space-5), env(safe-area-inset-bottom));
-  z-index: var(--z-overlay);
-  view-transition-name: gallery-dock;
-  display: flex;
-  justify-content: center;
-  padding-inline: var(--space-4);
-  pointer-events: none;
-}
-
-.gal-dock {
-  pointer-events: auto;
-  display: inline-flex;
+/* ---------- Gallery arrangement controls ---------- */
+.gal-main.gal-archive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
+  column-gap: var(--space-3);
+  padding-inline: 4%;
+}
+.gal-archive > :is(section, .gal-walk-ribbon) { grid-column: 1 / -1; }
+.gal-archive:has(.gal-series-bar:not([hidden])) { display: block; }
+.gal-archive .gal-status-bar { margin: 0 0 var(--space-5); }
+.gal-dock-wrap {
+  view-transition-name: gallery-dock;
+  margin-bottom: var(--space-5);
+}
+.gal-dock {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
-  padding: 6px;
-  max-width: 100%;
-  border-radius: var(--radius-full);
-  background-color: color-mix(in oklch, var(--color-bg-elevated) 92%, transparent);
-  backdrop-filter: blur(var(--blur-backdrop));
-  -webkit-backdrop-filter: blur(var(--blur-backdrop));
-  border: var(--border-emphasis);
-  box-shadow: var(--elevation-modal);
+  flex-wrap: wrap;
+}
+@media (max-width: 1120px) {
+  .gal-main.gal-archive { display: block; }
+  .gal-archive .gal-status-tools { margin-left: 0; }
+  .gal-dock-wrap { margin-bottom: var(--space-3); }
 }
 
 .gal-dock-sep {
@@ -663,6 +707,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   background-color: var(--color-bg-primary);
 }
@@ -763,6 +808,7 @@ body {
 
 .exh-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -781,7 +827,13 @@ body {
   top: 0;
   right: 0;
   bottom: 0;
+  inset-inline-start: auto;
   width: min(400px, 92vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  color: var(--color-text-primary);
+  border: 0;
   z-index: var(--z-modal);
   background-color: var(--color-bg-elevated);
   border-left: var(--border-default);
@@ -791,34 +843,19 @@ body {
   flex-direction: column;
   gap: var(--space-5);
   overflow-y: auto;
-  transform: translateX(100%);
-  visibility: hidden;
-  transition:
-    transform var(--transition-exit),
-    visibility var(--duration-fast);
+  transition: transform var(--transition-enter);
 }
 
-.exh-drawer[data-open="true"] {
-  transform: translateX(0);
-  visibility: visible;
-  transition:
-    transform var(--transition-enter),
-    visibility 0s;
+.exh-drawer:not([open]) {
+  display: none;
 }
 
-.exh-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
+@starting-style {
+  .exh-drawer[open] { transform: translateX(100%); }
+}
+
+.exh-drawer::backdrop {
   background-color: var(--color-overlay-bg);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--transition-enter);
-}
-
-.exh-drawer-backdrop[data-open="true"] {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .exh-drawer-header {
@@ -1039,6 +1076,11 @@ body {
   outline: none;
 }
 
+.gal-search-input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .gal-search-input::placeholder {
   color: var(--color-text-tertiary);
 }
@@ -1167,7 +1209,7 @@ body {
 .gal-search-item-meta {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1227,7 +1269,6 @@ body {
   }
 
   .gal-btn-text,
-  .gal-kbd-pill,
   .gal-search-item-tags {
     display: none;
   }
@@ -1265,17 +1306,6 @@ body {
     max-width: calc(var(--row-height) * var(--aspect-ratio, 1) * 1.85);
   }
 
-  /* Single-row sleek floating mobile capsule */
-  .gal-dock-wrap {
-    bottom: max(var(--space-3), env(safe-area-inset-bottom));
-    padding-inline: var(--space-2);
-  }
-
-  .gal-dock {
-    padding: 4px;
-    gap: 6px;
-  }
-
   .gal-pill-btn {
     padding: var(--space-1) 10px;
     font-size: 0.72rem;
@@ -1305,6 +1335,18 @@ body {
   .exh-footer {
     padding: var(--space-3) var(--space-4);
   }
+
+  .exh-nav {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-1);
+  }
+
+  .exh-nav .gal-icon-btn {
+    justify-content: center;
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1317,7 +1359,6 @@ body {
   .gal-photo-img,
   .gal-photo-meta,
   .exh-drawer,
-  .exh-drawer-backdrop,
   .gal-pill-btn,
   .gal-icon-btn,
   .gal-brand-mark,
@@ -1451,7 +1492,7 @@ body {
 }
 
 .gal-sheet-frame {
-  color: var(--color-action-primary);
+  color: var(--color-human-text);
   font-weight: var(--weight-medium);
   flex-shrink: 0;
 }
@@ -1555,9 +1596,9 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
   cursor: grab;
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
 }
 
@@ -1609,10 +1650,16 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 0;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.gal-table-print:focus-visible {
+  z-index: 5;
+  outline: 4px solid var(--color-human-text);
+  outline-offset: 4px;
 }
 
 .gal-table-print-meta {
@@ -1625,7 +1672,7 @@ body {
 .gal-table-print-code {
   font-family: var(--font-mono);
   font-size: 0.65rem;
-  color: var(--color-action-primary);
+  color: var(--color-human-text);
   flex-shrink: 0;
 }
 
@@ -1662,6 +1709,8 @@ body {
 }
 
 .gal-table-hud-btn {
+  min-width: 32px;
+  min-height: 32px;
   appearance: none;
   border: 0;
   background: transparent;
@@ -1748,7 +1797,7 @@ body {
   --color-bg-primary: #09090b;
   --color-text-primary: #ece9e2;
   --color-text-secondary: #a8a39b;
-  --color-text-tertiary: #75716a;
+  --color-text-tertiary: var(--color-text-secondary);
   --color-border-default: rgba(255, 255, 255, 0.12);
 }
 
@@ -1766,7 +1815,7 @@ body {
 
 .exh-pigment-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
   gap: var(--space-2);
 }
 
@@ -1793,7 +1842,7 @@ body {
   display: block;
   width: 100%;
   height: 24px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .exh-pigment-code {
@@ -1823,7 +1872,7 @@ body {
   --color-bg-secondary: #141417;
   --color-text-primary: #ece9e2;
   --color-text-secondary: #a8a39b;
-  --color-text-tertiary: #75716a;
+  --color-text-tertiary: var(--color-text-secondary);
 }
 
 .dip-main {
@@ -2057,7 +2106,7 @@ body {
 .mono-plate-num {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-action-primary);
+  color: var(--color-human-text);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
@@ -2153,7 +2202,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  min-width: 160px;
+  min-width: min(160px, 34vw);
 }
 
 .mono-progress-track {
@@ -2192,18 +2241,8 @@ body {
 }
 
 @media (max-width: 639px) {
-  .gal-dock {
-    max-width: calc(100vw - 16px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    justify-content: flex-start;
-    gap: 4px;
-    padding: 4px;
-  }
-
-  .gal-dock::-webkit-scrollbar {
-    display: none;
-  }
+  .gal-dock { padding: 0; justify-content: space-between; }
+  .gal-dock-sep { display: none; }
 
   .gal-pill-btn {
     padding: var(--space-1) 8px;
@@ -2327,7 +2366,7 @@ body {
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  color: var(--color-action-primary);
+  color: var(--color-human-text);
 }
 
 .gal-about-heading {

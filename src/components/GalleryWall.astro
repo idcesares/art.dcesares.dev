@@ -65,10 +65,9 @@ function formatPhaseLabel(phase?: string): string {
             </svg>
             <span>All Series</span>
           </button>
-          <h1 class="gal-active-series-title" data-active-series-title></h1>
+          <h2 class="gal-active-series-title" data-active-series-title></h2>
           <a
             class="gal-icon-btn"
-            href="/series/"
             data-series-monograph-link
             hidden
           >
@@ -100,7 +99,7 @@ function formatPhaseLabel(phase?: string): string {
           </button>
           <a
             class="gal-icon-btn"
-            href="/diptych"
+            href="/diptych/"
             title="Compare two photographs side by side"
           >
             <svg
@@ -249,8 +248,9 @@ function formatPhaseLabel(phase?: string): string {
             >
               <a
                 class="gal-photo-link"
-                href={`/p/${photo.slug}`}
+                href={`/p/${photo.slug}/`}
                 aria-label={`Inspect ${photo.editorial.title}`}
+                aria-description={photo.editorial.caption}
               >
                 <picture>
                   <source

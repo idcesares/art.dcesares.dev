@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import type { PhotographImage } from "./types";
 
-const GALLERY_EDGES = [640, 1280, 1920] as const;
+const GALLERY_EDGES = [240, 640, 1280, 1920] as const;
 const EXHIBITION_EDGES = [1280, 1920, 2400] as const;
 const OG_MAX_EDGE = 800;
 
@@ -178,6 +178,6 @@ export async function generatePhotographDerivatives(
     exhibitionAvifSrcset: buildSrcset(EXHIBITION_EDGES, "avifUrl"),
     exhibitionWebpSrcset: buildSrcset(EXHIBITION_EDGES, "webpUrl"),
     fallbackSrc: fallbackItem.webpUrl,
-    ogSrc: buildOgPhotoUrl(ogHash, cdnBaseUrl),
+    og: { url: buildOgPhotoUrl(ogHash, cdnBaseUrl), ...ogDims },
   };
 }

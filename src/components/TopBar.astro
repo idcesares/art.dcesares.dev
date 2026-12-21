@@ -8,9 +8,9 @@ interface Props {
 
 const { showBackToGallery = false } = Astro.props;
 
-const monogramDark = fs.readFileSync(
+const monogram = fs.readFileSync(
   path.resolve(
-    "node_modules/@idcesares/the-membrane-palette/brand/idcesares-icon-monogram-dark.svg",
+    "node_modules/@idcesares/the-membrane-palette/brand/idcesares-logo-monogram-primary.svg",
   ),
   "utf-8",
 );
@@ -20,7 +20,7 @@ const monogramDark = fs.readFileSync(
   <div class="gal-topbar-left">
     {
       showBackToGallery ? (
-        <a class="gal-icon-btn" href="/" aria-label="Return to gallery">
+        <a class="gal-icon-btn" href="/gallery/" aria-label="Return to gallery">
           <svg
             class="gal-icon-svg"
             viewBox="0 0 16 16"
@@ -38,9 +38,9 @@ const monogramDark = fs.readFileSync(
           <span>Gallery</span>
         </a>
       ) : (
-        <a class="gal-brand" href="/" aria-label="art.dcesares.dev — Gallery home">
-          <span class="gal-brand-mark" aria-hidden="true" set:html={monogramDark} />
-          <span class="gal-brand-name">art.dcesares.dev</span>
+        <a class="gal-brand" href="/" aria-label="Isaac D’Césares — Home">
+          <span class="gal-brand-mark" aria-hidden="true" set:html={monogram} />
+          <span class="gal-brand-name">Isaac D’Césares</span>
         </a>
       )
     }
@@ -51,6 +51,18 @@ const monogramDark = fs.readFileSync(
   </div>
 
   <div class="gal-topbar-right">
+    {!showBackToGallery && (
+      <a class="gal-icon-btn" href={Astro.url.pathname === "/" ? "/gallery/" : "/"}>
+        {Astro.url.pathname === "/" ? (
+          <>
+            <svg class="gal-icon-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z" />
+            </svg>
+            Gallery
+          </>
+        ) : "Home"}
+      </a>
+    )}
     <button
       type="button"
       class="gal-icon-btn"
@@ -70,13 +82,16 @@ const monogramDark = fs.readFileSync(
         <path d="M10.5 10.5L14 14" stroke-linecap="round" />
       </svg>
       <span class="gal-btn-text">Search</span>
-      <kbd class="gal-kbd-pill" aria-hidden="true">⌘K</kbd>
+    </button>
+    <button type="button" class="gal-icon-btn" data-about-open aria-haspopup="dialog">
+      About
     </button>
     <button
       type="button"
       class="gal-icon-btn"
       data-theme-toggle
-      aria-label="Toggle light or dark surface"
+      aria-label="Light theme"
+      title="Switch theme"
       aria-pressed="false"
     >
       <svg
@@ -87,21 +102,9 @@ const monogramDark = fs.readFileSync(
         stroke-width="1.5"
         aria-hidden="true"
       >
-        <circle cx="8" cy="8" r="3.2" />
-        <path
-          d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"
-          stroke-linecap="round"
-        />
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor" stroke="none" />
       </svg>
-      <span class="gal-btn-text" data-theme-label>Light</span>
-    </button>
-    <button
-      type="button"
-      class="gal-icon-btn"
-      data-about-open
-      aria-haspopup="dialog"
-    >
-      <span>About</span>
     </button>
   </div>
 </header>

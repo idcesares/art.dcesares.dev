@@ -1,57 +1,131 @@
 ---
 import AboutDialog from "../components/AboutDialog.astro";
-import ArrangementControls from "../components/ArrangementControls.astro";
-import GalleryWall from "../components/GalleryWall.astro";
 import TopBar from "../components/TopBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { arrangePhotographs } from "../lib/arrangements";
 import { loadPhotographCatalog } from "../lib/catalog";
-import { buildWebsiteJsonLd, SITE_URL } from "../lib/seo";
+import { buildWebsiteJsonLd, SITE_URL, slugifySeries } from "../lib/seo";
+import "../styles/feature.css";
 
 const catalog = await loadPhotographCatalog();
-const initialPhotographs = arrangePhotographs(catalog, "curated");
-const cover = initialPhotographs[0];
-const siteBase = Astro.site?.toString() ?? SITE_URL;
-const jsonLd = buildWebsiteJsonLd(siteBase, initialPhotographs);
+const series = "Saúde, Rio de Janeiro";
+const prints = arrangePhotographs(catalog.filter(p => p.editorial.series === series), "curated");
+const cover = prints.find(p => p.slug === "bafo-da-prainha-samba") ?? prints[0];
+const details = [
+  { slug: "saude-balconies-and-tables", x: 29, y: 36 },
+  { slug: "cobblestone-low-angle-run", x: 54, y: 88 },
+  { slug: "saude-striped-canopy", x: 76, y: 62 },
+];
+const filmRatio = prints.reduce((sum, p) => sum + p.image.width / p.image.height, 0);
+const number = (n: number) => String(n).padStart(2, "0");
 ---
 
 <BaseLayout
-  title="art.dcesares.dev — Photography"
-  description="Personal photography showcase by Isaac D'Césares — researcher, educator, and developer."
+  title="Saúde, Rio de Janeiro — Isaac D’Césares"
+  description="Explore the streets of Saúde, Rio de Janeiro, in photographs by Isaac D’Césares."
   canonicalPath="/"
-  ogImage={
-    cover
-      ? {
-          url: cover.image.ogSrc,
-          width: cover.image.width,
-          height: cover.image.height,
-          alt: cover.editorial.caption ?? cover.editorial.title,
-        }
-      : undefined
-  }
-  jsonLd={jsonLd}
+  ogImage={cover && {
+    ...cover.image.og,
+    alt: cover.editorial.caption ?? cover.editorial.title,
+  }}
+  jsonLd={buildWebsiteJsonLd(Astro.site?.toString() ?? SITE_URL, prints, cover)}
 >
   <TopBar />
-
-  <main id="main-content" class="gal-main" tabindex="-1">
-    <GalleryWall photographs={initialPhotographs} />
+  <main id="main-content" tabindex="-1" class="feature">
+    {!cover ? (
+      <section class="mp-empty">
+        <h1 class="mp-empty__title">Saúde</h1>
+        <a href="/gallery/">Browse the gallery</a>
+      </section>
+    ) : (
+      <section data-feature aria-label={series} aria-roledescription="carousel">
+        <div class="spread">
+          <div class="frontispiece">
+            <div class="imprint">
+              <svg class="sun" viewBox="-32 -32 64 64" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <path transform={`rotate(${i * 22.5})`} fill="currentColor"
+                    d={i % 2 ? "M-1.5-11Q-3-16 0-20T1-29Q4-25 2-20T1-11Z" : "M-1-10C-5-18 2-22 0-32C6-24-1-18 2-11Z"} />
+                ))}
+              </svg>
+              Rio de Janeiro <span>/</span> {cover.editorial.year}
+            </div>
+            <h1>Saúde</h1>
+            <div class="street" role="group" aria-label="Explore street details in the illustration">
+              <img src="/images/saude-sketch.webp" width="1280" height="640" alt="" />
+              {details.map(({slug, x, y}) => {
+                const print = prints.find(p => p.slug === slug);
+                return print && (
+                  <button type="button" data-select={slug} class="landmark"
+                    style={`left:${x}%;top:${y}%`}
+                    aria-label={`Show ${print.editorial.title}`}>
+                    <span aria-hidden="true">{print.editorial.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <a class="book-link" href={`/series/${slugifySeries(series)}/`}>
+              Open photobook
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M5 3h12v12" /></svg>
+            </a>
+          </div>
+          <div class="plates" aria-live="polite" aria-atomic="true">
+            {prints.map(({ slug, image, editorial }, i) => (
+              <a class="plate" data-plate={slug} hidden={slug !== cover.slug}
+                style={`--aspect-ratio: ${image.width / image.height}`}
+                href={`/p/${slug}/`} aria-label={`Open photograph ${i + 1} of ${prints.length}, ${editorial.title}`}
+                aria-description={editorial.caption}>
+                <picture>
+                  <source type="image/avif" srcset={image.galleryAvifSrcset} sizes="(max-width: 760px) 94vw, 56vw" />
+                  <source type="image/webp" srcset={image.galleryWebpSrcset} sizes="(max-width: 760px) 94vw, 56vw" />
+                  <img src={image.fallbackSrc} width={image.width} height={image.height}
+                    alt={editorial.caption ?? editorial.title} draggable="false" data-protected-photo
+                    loading={slug === cover.slug ? "eager" : "lazy"}
+                    fetchpriority={slug === cover.slug ? "high" : "auto"}
+                    transition:name={`photo-${slug}`} />
+                </picture>
+                <span class="plate-caption">
+                  {editorial.title}
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 2h6v6m0-6-6 6M8 18H2v-6m0 6 6-6" /></svg>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+        {prints.length > 1 && (
+          <div class="sequence">
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="Previous photograph">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8" /></svg>
+              </button>
+              <span><span data-number>{number(prints.indexOf(cover) + 1)}</span> / {number(prints.length)}</span>
+              <button type="button" data-step="1" aria-label="Next photograph">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8" /></svg>
+              </button>
+            </div>
+            <div class="film" style={`--ratio: ${filmRatio}; --gaps: ${prints.length - 1}`} role="group" aria-label="Choose a photograph">
+              {prints.map(({slug, image, editorial}, i) => (
+                <a href={`/p/${slug}/`} data-select={slug} aria-current={slug === cover.slug ? "true" : undefined}
+                  aria-label={`Show ${number(i + 1)}, ${editorial.title}`}>
+                  <img alt="" width={image.width} height={image.height} draggable="false" data-protected-photo
+                    src={image.fallbackSrc} srcset={image.galleryWebpSrcset}
+                    sizes={`${Math.ceil(96 * image.width / image.height)}px`} />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    )}
   </main>
-
-  {initialPhotographs.length > 0 && <ArrangementControls />}
-
   <AboutDialog />
 
   <script>
-    import { initGallery, initGlobalChrome } from "../lib/gallery-controller";
-
-    document.addEventListener("astro:after-swap", () => {
-      initGlobalChrome();
-      initGallery({ isSwap: true });
-    });
-
+    import { initGlobalChrome } from "../lib/gallery-controller";
+    import { initFeature } from "../lib/feature";
     document.addEventListener("astro:page-load", () => {
       initGlobalChrome();
-      initGallery({ isSwap: false });
+      initFeature();
     });
   </script>
 </BaseLayout>

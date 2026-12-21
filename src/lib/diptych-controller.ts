@@ -43,6 +43,7 @@ export function initDiptychStudio(): void {
 
   const bySlug = new Map(catalog.map((item) => [item.slug, item]));
 
+  const status = root.querySelector<HTMLElement>("[data-pair-status]");
   const leftSelect = root.querySelector<HTMLSelectElement>("[data-diptych-select='left']");
   const rightSelect = root.querySelector<HTMLSelectElement>("[data-diptych-select='right']");
   const leftImg = root.querySelector<HTMLImageElement>("[data-diptych-img='left']");
@@ -87,8 +88,9 @@ export function initDiptychStudio(): void {
       imgEl.height = item.height;
     }
     if (linkEl) {
-      linkEl.href = `/p/${item.slug}`;
+      linkEl.href = `/p/${item.slug}/`;
       linkEl.setAttribute("aria-label", `Inspect ${item.title}`);
+      linkEl.setAttribute("aria-description", item.caption);
     }
     if (titleEl) titleEl.textContent = item.title;
     if (subEl) {
@@ -128,6 +130,7 @@ export function initDiptychStudio(): void {
       }
     }
 
+    if (status) status.textContent = `Left plate, ${left.title}. Right plate, ${right.title}.`;
     syncUrl();
   }
 
@@ -161,9 +164,15 @@ export function initDiptychStudio(): void {
     root.setAttribute("data-darkroom", String(darkroom));
     darkroomBtn?.setAttribute("aria-pressed", String(darkroom));
   };
-  const onCopy = () => {
+  const onCopy = async () => {
     const url = window.location.href;
-    navigator.clipboard?.writeText(url).catch(() => {});
+    try {
+      await navigator.clipboard.writeText(url);
+      if (status) status.textContent = "Link copied";
+    } catch {
+      if (status) status.textContent = "Could not copy link";
+      return;
+    }
     if (copyBtn) {
       const orig = copyBtn.textContent;
       copyBtn.textContent = "Link Copied";

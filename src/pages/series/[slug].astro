@@ -48,13 +48,11 @@ function getAspectCategory(width: number, height: number): string {
 <BaseLayout
   title={`${seriesName} — Photography Series · art.dcesares.dev`}
   description={`${photographs.length} photographs in the ${seriesName} series by Isaac D'Césares — researcher, educator, and developer.`}
-  canonicalPath={`/series/${seriesSlug}`}
+  canonicalPath={`/series/${seriesSlug}/`}
   ogImage={
     cover
       ? {
-          url: cover.image.ogSrc,
-          width: cover.image.width,
-          height: cover.image.height,
+          ...cover.image.og,
           alt: `${seriesName} — ${cover.editorial.title}`,
         }
       : undefined
@@ -84,6 +82,7 @@ function getAspectCategory(width: number, height: number): string {
     </TopBar>
 
     <main id="main-content" class="gal-main" tabindex="-1">
+      <h1 class="mp-visually-hidden">{seriesName}</h1>
       <section
         class="mono-book"
         data-monograph-book
@@ -102,7 +101,7 @@ function getAspectCategory(width: number, height: number): string {
                   >
                     <div class="mono-page mono-page--left mono-cover-text">
                       <p class="gal-status-label">Monograph &middot; Series</p>
-                      <h1 class="mono-cover-title">{spread.seriesName}</h1>
+                      <p class="mono-cover-title">{spread.seriesName}</p>
                       <p class="mono-cover-meta">
                         {spread.count} {spread.count === 1 ? "photograph" : "photographs"}
                         {spread.yearSpan ? ` · ${spread.yearSpan}` : ""}
@@ -118,8 +117,9 @@ function getAspectCategory(width: number, height: number): string {
                     <div class="mono-page mono-page--right mono-plate-cell">
                       <a
                         class="mono-plate-link"
-                        href={`/p/${spread.lead.slug}`}
+                        href={`/p/${spread.lead.slug}/`}
                         aria-label={`Inspect ${spread.lead.editorial.title}`}
+                        aria-description={spread.lead.editorial.caption}
                       >
                         <img
                           src={spread.lead.image.fallbackSrc}
@@ -155,7 +155,7 @@ function getAspectCategory(width: number, height: number): string {
                       <p class="mono-plate-sub">
                         {[p.editorial.location, p.editorial.year].filter(Boolean).join(" · ")}
                       </p>
-                      <a class="gal-icon-btn mono-inspect-btn" href={`/p/${p.slug}`}>
+                      <a class="gal-icon-btn mono-inspect-btn" href={`/p/${p.slug}/`}>
                         Inspect plate &rarr;
                       </a>
                     </div>
@@ -163,8 +163,9 @@ function getAspectCategory(width: number, height: number): string {
                     <div class="mono-page mono-page--right mono-plate-cell">
                       <a
                         class="mono-plate-link"
-                        href={`/p/${p.slug}`}
+                        href={`/p/${p.slug}/`}
                         aria-label={`Inspect ${p.editorial.title}`}
+                        aria-description={p.editorial.caption}
                       >
                         <img
                           src={p.image.fallbackSrc}
@@ -192,8 +193,9 @@ function getAspectCategory(width: number, height: number): string {
                       <figure class="mono-diptych-figure">
                         <a
                           class="mono-plate-link"
-                          href={`/p/${spread.left.slug}`}
+                          href={`/p/${spread.left.slug}/`}
                           aria-label={`Inspect ${spread.left.editorial.title}`}
+                          aria-description={spread.left.editorial.caption}
                         >
                           <img
                             src={spread.left.image.fallbackSrc}
@@ -218,8 +220,9 @@ function getAspectCategory(width: number, height: number): string {
                       <figure class="mono-diptych-figure">
                         <a
                           class="mono-plate-link"
-                          href={`/p/${spread.right.slug}`}
+                          href={`/p/${spread.right.slug}/`}
                           aria-label={`Inspect ${spread.right.editorial.title}`}
+                          aria-description={spread.right.editorial.caption}
                         >
                           <img
                             src={spread.right.image.fallbackSrc}
@@ -341,7 +344,7 @@ function getAspectCategory(width: number, height: number): string {
       <div data-series-wall hidden>
         <div class="gal-status-bar">
           <div class="gal-series-bar">
-            <h1 class="gal-active-series-title">{seriesName}</h1>
+            <p class="gal-active-series-title">{seriesName}</p>
           </div>
           <p class="gal-status-label">
             {photographs.length} {photographs.length === 1 ? "photograph" : "photographs"}
@@ -374,8 +377,9 @@ function getAspectCategory(width: number, height: number): string {
                 >
                   <a
                     class="gal-photo-link"
-                    href={`/p/${photo.slug}`}
+                    href={`/p/${photo.slug}/`}
                     aria-label={`Inspect ${photo.editorial.title}`}
+                    aria-description={photo.editorial.caption}
                   >
                     <picture>
                       <source

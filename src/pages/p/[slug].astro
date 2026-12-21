@@ -44,12 +44,10 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
 <BaseLayout
   title={`${editorial.title} — art.dcesares.dev`}
   description={editorial.caption ?? `${editorial.title} — photography by Isaac D'Césares.`}
-  canonicalPath={`/p/${photograph.slug}`}
+  canonicalPath={`/p/${photograph.slug}/`}
   ogType="article"
   ogImage={{
-    url: photograph.image.ogSrc,
-    width: photograph.image.width,
-    height: photograph.image.height,
+    ...photograph.image.og,
     alt: editorial.caption ?? editorial.title,
   }}
   jsonLd={jsonLd}
@@ -108,9 +106,9 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
           prevSlug && (
             <a
               class="gal-icon-btn"
-              href={`/p/${prevSlug}`}
+              href={`/p/${prevSlug}/`}
               data-exh-prev
-              aria-label="Previous photograph"
+              aria-label="Prev photograph"
             >
               &larr; Prev
             </a>
@@ -120,7 +118,7 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
           nextSlug && (
             <a
               class="gal-icon-btn"
-              href={`/p/${nextSlug}`}
+              href={`/p/${nextSlug}/`}
               data-exh-next
               aria-label="Next photograph"
             >
@@ -148,7 +146,7 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
         </button>
         <a
           class="gal-icon-btn"
-          href={`/diptych?left=${photograph.slug}${nextSlug ? `&right=${nextSlug}` : ""}`}
+          href={`/diptych/?left=${photograph.slug}${nextSlug ? `&right=${nextSlug}` : ""}`}
           data-exh-pair
           title="Compare side by side in Diptych Studio (P)"
         >
@@ -158,6 +156,7 @@ const jsonLd = buildPhotographJsonLd(siteBase, photograph);
           type="button"
           class="gal-icon-btn"
           data-drawer-toggle
+          aria-haspopup="dialog"
           aria-controls="metadata-drawer"
           aria-expanded="false"
         >

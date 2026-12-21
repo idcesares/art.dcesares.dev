@@ -30,13 +30,11 @@ const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
 <BaseLayout
   title="Diptych Studio — art.dcesares.dev"
   description="Pair two photographs side by side on an archival mat to explore visual echoes and tonal harmony."
-  canonicalPath="/diptych"
+  canonicalPath="/diptych/"
   ogImage={
     initialLeft
       ? {
-          url: initialLeft.image.ogSrc,
-          width: initialLeft.image.width,
-          height: initialLeft.image.height,
+          ...initialLeft.image.og,
           alt: `Diptych Studio — ${initialLeft.editorial.title}`,
         }
       : undefined
@@ -45,15 +43,16 @@ const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
 >
   <div class="dip-shell" data-diptych-studio>
     <TopBar showBackToGallery={true}>
-      <span slot="controls" class="gal-status-label">Diptych Studio</span>
+      <h1 slot="controls" class="gal-status-label">Diptych Studio</h1>
     </TopBar>
 
     <main id="main-content" class="dip-main" tabindex="-1">
+      <span class="mp-visually-hidden" role="status" data-pair-status></span>
       <div class="dip-toolbar">
         <div class="dip-selectors">
           <label class="dip-select-wrap">
             <span class="dip-select-label">Left Plate</span>
-            <select class="dip-select" data-diptych-select="left" aria-label="Choose left photograph">
+            <select class="dip-select" data-diptych-select="left">
               {catalog.map((p) => (
                 <option value={p.slug} selected={p.slug === initialLeft?.slug}>
                   {p.editorial.title}
@@ -74,7 +73,7 @@ const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
 
           <label class="dip-select-wrap">
             <span class="dip-select-label">Right Plate</span>
-            <select class="dip-select" data-diptych-select="right" aria-label="Choose right photograph">
+            <select class="dip-select" data-diptych-select="right">
               {catalog.map((p) => (
                 <option value={p.slug} selected={p.slug === initialRight?.slug}>
                   {p.editorial.title}
@@ -106,7 +105,7 @@ const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
         initialLeft && initialRight ? (
           <section class="dip-mat" aria-label="Side-by-side diptych comparison">
             <figure class="dip-plate">
-              <a class="dip-plate-link" href={`/p/${initialLeft.slug}`} data-diptych-link="left">
+              <a class="dip-plate-link" href={`/p/${initialLeft.slug}/`} data-diptych-link="left">
                 <img
                   src={initialLeft.image.fallbackSrc}
                   alt={initialLeft.editorial.caption ?? initialLeft.editorial.title}
@@ -129,7 +128,7 @@ const serialized: DiptychCatalogItem[] = catalog.map((p) => ({
             </figure>
 
             <figure class="dip-plate">
-              <a class="dip-plate-link" href={`/p/${initialRight.slug}`} data-diptych-link="right">
+              <a class="dip-plate-link" href={`/p/${initialRight.slug}/`} data-diptych-link="right">
                 <img
                   src={initialRight.image.fallbackSrc}
                   alt={initialRight.editorial.caption ?? initialRight.editorial.title}

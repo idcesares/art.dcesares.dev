@@ -49,6 +49,13 @@ export function initMonograph(): void {
     if (nextBtn) nextBtn.disabled = currentIndex === spreads.length - 1;
     if (counterEl) {
       counterEl.textContent = `Spread ${String(currentIndex + 1).padStart(2, "0")} / ${String(spreads.length).padStart(2, "0")}`;
+      const captions = Array.from(spreads[currentIndex].querySelectorAll("img"), img => img.alt);
+      if (captions.length) {
+        const description = document.createElement("span");
+        description.className = "mp-visually-hidden";
+        description.textContent = ". " + captions.join(" ");
+        counterEl.append(description);
+      }
     }
     if (progressEl) {
       const pct = ((currentIndex + 1) / spreads.length) * 100;
@@ -78,7 +85,7 @@ export function initMonograph(): void {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (viewMode !== "monograph") return;
+    if (viewMode !== "monograph" || e.ctrlKey || e.metaKey || e.altKey) return;
     const aboutDialog = document.getElementById("about-dialog") as HTMLDialogElement | null;
     const searchDialog = document.getElementById("search-dialog") as HTMLDialogElement | null;
     if (aboutDialog?.open || searchDialog?.open) return;

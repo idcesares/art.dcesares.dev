@@ -4,7 +4,7 @@ import TopBar from "../components/TopBar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Not Found — art.dcesares.dev">
+<BaseLayout title="Not Found — art.dcesares.dev" noindex>
   <TopBar showBackToGallery={true} />
 
   <main id="main-content" class="gal-main" tabindex="-1">
@@ -13,7 +13,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <p class="mp-empty__body">
         The frame you were looking for isn't in the gallery.
       </p>
-      <a class="mp-button" href="/">Return to gallery</a>
+      <a class="mp-button" href="/gallery/">Return to gallery</a>
     </section>
   </main>
 

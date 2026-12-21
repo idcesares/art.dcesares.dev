@@ -46,7 +46,7 @@ export interface PhotographImage {
   exhibitionAvifSrcset: string;
   exhibitionWebpSrcset: string;
   fallbackSrc: string;
-  ogSrc: string;
+  og: { url: string; width: number; height: number };
 }
 
 export interface Photograph {

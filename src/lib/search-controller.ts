@@ -45,6 +45,7 @@ export function initSearchPalette(): void {
   const tagsLabel = dialog.querySelector<HTMLElement>("[data-search-tags-label]");
   const tagsEl = dialog.querySelector<HTMLElement>("[data-search-tags]");
   const resultsEl = dialog.querySelector<HTMLElement>("[data-search-results]");
+  const status = dialog.querySelector<HTMLElement>("[data-search-status]");
   const emptyEl = dialog.querySelector<HTMLElement>("[data-search-empty]");
   const emptyTextEl = dialog.querySelector<HTMLElement>("[data-search-empty-text]");
 
@@ -96,6 +97,7 @@ export function initSearchPalette(): void {
       const isSelected = idx === activeIndex;
       row.setAttribute("aria-selected", String(isSelected));
       if (isSelected) {
+        input?.setAttribute("aria-activedescendant", row.id);
         row.scrollIntoView({ block: "nearest" });
       }
     });
@@ -103,6 +105,13 @@ export function initSearchPalette(): void {
 
   function renderResults(matches: SearchIndexItem[]): void {
     if (!resultsEl) return;
+    input?.removeAttribute("aria-activedescendant");
+    input?.setAttribute("aria-expanded", String(matches.length > 0));
+    if (status) {
+      status.textContent = input?.value.trim()
+        ? `${matches.length} ${matches.length === 1 ? "photograph" : "photographs"} found`
+        : "";
+    }
     resultsEl.replaceChildren();
     currentMatches = matches;
     activeIndex = matches.length > 0 ? 0 : -1;
@@ -117,7 +126,9 @@ export function initSearchPalette(): void {
     for (const item of matches) {
       const link = document.createElement("a");
       link.className = "gal-search-item";
-      link.href = `/p/${item.slug}`;
+      link.id = `search-option-${item.slug}`;
+      link.tabIndex = -1;
+      link.href = `/p/${item.slug}/`;
       link.setAttribute("role", "option");
       link.setAttribute("data-search-row", "");
       link.setAttribute("aria-selected", "false");
@@ -154,7 +165,7 @@ export function initSearchPalette(): void {
       link.addEventListener("click", (event) => {
         event.preventDefault();
         dialog!.close();
-        navigate(`/p/${item.slug}`);
+        navigate(`/p/${item.slug}/`);
       });
 
       resultsEl.append(link);
@@ -264,7 +275,10 @@ export function initSearchPalette(): void {
       void updateSearchView();
     });
     input.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowDown" && currentMatches.length > 0) {
+      if (event.key === "Escape" && !event.isComposing) {
+        event.preventDefault();
+        dialog.close();
+      } else if (event.key === "ArrowDown" && currentMatches.length > 0) {
         event.preventDefault();
         activeIndex = (activeIndex + 1) % currentMatches.length;
         syncActiveRow();
@@ -277,7 +291,7 @@ export function initSearchPalette(): void {
         event.preventDefault();
         const targetSlug = currentMatches[activeIndex].slug;
         dialog.close();
-        navigate(`/p/${targetSlug}`);
+        navigate(`/p/${targetSlug}/`);
       }
     });
   }
