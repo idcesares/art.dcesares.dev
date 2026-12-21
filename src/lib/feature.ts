@@ -1,29 +1,35 @@
-const storageKey = "art-dcesares-saude";
-
 export function initFeature() {
   const root = document.querySelector<HTMLElement>("[data-feature]");
   const stage = root?.querySelector<HTMLElement>(".plates");
   const film = root?.querySelector<HTMLElement>(".film");
   const counter = root?.querySelector<HTMLElement>("[data-number]");
   if (!root || !stage || !film || !counter) return;
+  const storageKey = `art-dcesares-feature:${root.dataset.feature}`;
 
   const prints = Array.from(stage.querySelectorAll<HTMLElement>("[data-plate]"));
   const frames = Array.from(film.querySelectorAll<HTMLAnchorElement>("[data-select]"));
   const markers = root.querySelectorAll<HTMLButtonElement>(".landmark");
+  const studio = root.querySelector<HTMLAnchorElement>("[data-pair-link]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let current = prints.findIndex(print => !print.hidden);
 
   const show = (index: number, initial = false) => {
     const next = (index + prints.length) % prints.length;
     const direction = Math.sign(index - current);
-    const moveFocus = prints[current] === document.activeElement;
+    const moveFocus = prints[current].contains(document.activeElement);
     prints[current].hidden = true;
     frames[current].removeAttribute("aria-current");
     current = next;
     const print = prints[next];
     const frame = frames[next];
     print.hidden = false;
-    if (moveFocus) print.focus({ preventScroll: true });
+    if (studio) {
+      const left = print.dataset.plate!;
+      const right = print.querySelector<HTMLElement>(".plate + .plate")?.dataset.slug
+        ?? prints[(current + 1) % prints.length].dataset.plate!;
+      studio.href = "/diptych/?" + new URLSearchParams({ left, right });
+    }
+    if (moveFocus) print.querySelector("a")?.focus({ preventScroll: true });
     frame.setAttribute("aria-current", "true");
     counter.textContent = String(next + 1).padStart(2, "0");
     root.style.setProperty("--turn", `${next / prints.length}turn`);
@@ -66,10 +72,12 @@ export function initFeature() {
 
   root.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const control = (event.target as Element).closest<HTMLElement>("[data-select], [data-step]");
+    const control = (event.target as Element).closest<HTMLElement>("[data-select], [data-step], [data-random-print]");
     if (!control) return;
     event.preventDefault();
-    if (control.dataset.step) show(current + Number(control.dataset.step));
+    if (control.hasAttribute("data-random-print")) {
+      show(current + 1 + Math.floor(Math.random() * (prints.length - 1)));
+    } else if (control.dataset.step) show(current + Number(control.dataset.step));
     else show(prints.findIndex(print => print.dataset.plate === control.dataset.select));
   });
 

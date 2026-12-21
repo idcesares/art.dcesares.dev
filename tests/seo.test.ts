@@ -75,15 +75,19 @@ describe("SEO JSON-LD builders", () => {
     expect(ld.creator.url).toBe("https://dcesares.dev");
   });
 
-  it("distinguishes the featured series from the complete gallery", () => {
+  it("keeps the portfolio identity independent of the cover and the complete gallery", () => {
     const site = "https://art.dcesares.dev/";
-    const home = buildWebsiteJsonLd(site, SAMPLE_PHOTOS, SAMPLE_PHOTOS[0]);
+    const home = buildWebsiteJsonLd(site, SAMPLE_PHOTOS, "portfolio");
     const gallery = buildWebsiteJsonLd(site, SAMPLE_PHOTOS);
     expect(home["@graph"]).toContainEqual(expect.objectContaining({
-      url: site, name: "Saúde, Rio de Janeiro",
+      url: site, name: "Isaac D’Césares — Photography",
       mainEntity: expect.objectContaining({ "@type": "ItemList", numberOfItems: 1 }),
     }));
     expect(gallery["@graph"]).toContainEqual(expect.objectContaining({ url: site + "gallery/" }));
+    expect(buildWebsiteJsonLd(site, [], "portfolio")["@graph"]).toContainEqual(
+      expect.objectContaining({ url: site, name: "Isaac D’Césares — Photography" }),
+    );
+    expect(renderLlmsTxt(site, SAMPLE_PHOTOS)).toContain("[Photography portfolio](" + site + ")");
     expect(renderLlmsTxt(site, SAMPLE_PHOTOS)).toContain("[Gallery](" + site + "gallery/)");
   });
 

@@ -149,16 +149,31 @@ body:has(.feature) {
 
 .plates {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   touch-action: pan-y pinch-zoom;
   min-width: 0;
   height: calc(var(--print-height) + var(--caption));
 }
 
-.plate:not([hidden]) {
+.print-spread:not([hidden]) {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 1.1vw, 20px);
+}
+
+.plate {
+  min-width: 0;
   display: block;
   width: min(100%, max(15rem, var(--print-height) * var(--aspect-ratio)));
   cursor: zoom-in;
+}
+
+.print-spread:has(.plate + .plate) .plate {
+  width: calc(var(--print-height) * var(--aspect-ratio));
 }
 
 .plate picture { display: block; }
@@ -240,6 +255,8 @@ body:has(.feature) {
 }
 
 .film a {
+  display: flex;
+  gap: 3px;
   position: relative;
   flex: none;
   min-width: 0;

@@ -115,6 +115,36 @@ export function arrangePhotographs(
   return copy;
 }
 
+/** Alternate collections before taking a second print from any one of them.
+ * Standalone work participates alongside named series. */
+export function portfolioSpreads(photographs: readonly Photograph[]): Photograph[][] {
+  const groups = groupBySeries(arrangePhotographs(photographs, "curated"));
+  const sequence: Photograph[] = [];
+  for (let i = 0; sequence.length < photographs.length; i++) {
+    for (const group of groups) {
+      const photo = group.photographs[i];
+      if (photo) sequence.push(photo);
+    }
+  }
+
+  // Pair slim verticals without cropping either print. Wider plates get a
+  // spread of their own. An odd last portrait can always stand alone.
+  const spreads: Photograph[][] = [];
+  let pair: Photograph[] | undefined;
+  for (const photo of sequence) {
+    if (photo.image.width / photo.image.height > 0.72) {
+      spreads.push([photo]);
+    } else if (pair) {
+      pair.push(photo);
+      pair = undefined;
+    } else {
+      pair = [photo];
+      spreads.push(pair);
+    }
+  }
+  return spreads;
+}
+
 export function getAdjacentSlugs(
   photographs: readonly Photograph[],
   currentSlug: string,

@@ -1,4 +1,5 @@
 ---
+import SaudeOpening from "../../components/SaudeOpening.astro";
 import AboutDialog from "../../components/AboutDialog.astro";
 import TopBar from "../../components/TopBar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -12,30 +13,31 @@ export async function getStaticPaths() {
   const catalog = await loadPhotographCatalog();
   const groups = groupBySeries(catalog);
 
-  return groups.map((group) => {
-    const slug = slugifySeries(group.name);
-    return {
-      params: { slug },
-      props: {
-        seriesName: group.name,
-        seriesSlug: slug,
-        photographs: group.photographs,
-      },
-    };
+  return groups.flatMap(({ name, photographs }) => {
+    const slug = slugifySeries(name);
+    const props = { seriesName: name, seriesSlug: slug, photographs };
+    if (slug === "saude-rio-de-janeiro") {
+      return [
+        { params: { slug }, props: { ...props, view: "opening" } },
+        { params: { slug: slug + "/book" }, props: { ...props, view: "book" } },
+      ];
+    }
+    return [{ params: { slug }, props: { ...props, view: "series" } }];
   });
 }
 
 interface Props {
+  view: "opening" | "series" | "book";
   seriesName: string;
   seriesSlug: string;
   photographs: Photograph[];
 }
 
-const { seriesName, seriesSlug, photographs } = Astro.props;
+const { seriesName, seriesSlug, photographs, view } = Astro.props;
 const cover = photographs[0];
 const siteBase = Astro.site?.toString() ?? SITE_URL;
 const jsonLd = buildSeriesJsonLd(siteBase, seriesName, seriesSlug, photographs);
-const spreads = buildMonographSpreads(seriesName, photographs);
+const spreads = view === "opening" ? [] : buildMonographSpreads(seriesName, photographs);
 
 function plateSources({ image }: Photograph) {
   const ratio = image.width / image.height;
@@ -55,8 +57,9 @@ function getAspectCategory(width: number, height: number): string {
 }
 ---
 
+{view === "opening" ? <SaudeOpening {seriesName} {seriesSlug} {photographs} /> : (
 <BaseLayout
-  title={`${seriesName} — Photography Series · art.dcesares.dev`}
+  title={`${seriesName} — ${view === "book" ? "Photobook" : "Photography Series"} · art.dcesares.dev`}
   description={`${photographs.length} photographs in the ${seriesName} series by Isaac D'Césares — researcher, educator, and developer.`}
   canonicalPath={`/series/${seriesSlug}/`}
   ogImage={
@@ -70,7 +73,7 @@ function getAspectCategory(width: number, height: number): string {
   jsonLd={jsonLd}
 >
   <div data-series-page>
-    <TopBar showBackToGallery={true}>
+    <TopBar showBackToGallery={true} backToSeries={view === "book" ? `/series/${seriesSlug}/` : undefined}>
       <div slot="controls" class="gal-pill-group" role="group" aria-label="Series reading mode">
         <button
           type="button"
@@ -446,3 +449,4 @@ function getAspectCategory(width: number, height: number): string {
     });
   </script>
 </BaseLayout>
+)}

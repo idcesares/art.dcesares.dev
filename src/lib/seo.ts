@@ -12,6 +12,8 @@ export const ORCID_URL = "https://orcid.org/0000-0002-4048-1561";
 export const AUTHOR_NAME = "Isaac D'Césares";
 export const AUTHOR_MOTTO = "researcher, educator, and developer";
 export const AUTHOR_PORTRAIT_PATH = "/images/isaac-portrait.webp";
+export const PORTFOLIO_TITLE = "Isaac D’Césares — Photography";
+export const PORTFOLIO_DESCRIPTION = "Photographs by Isaac D’Césares exploring street life, architecture and everyday gestures through light and color. Browse selected works and photographic series.";
 
 export function slugifySeries(name: string): string {
   return name
@@ -67,12 +69,13 @@ function photographList(base: string, photographs: readonly Photograph[]) {
 export function buildWebsiteJsonLd(
   siteUrl: string,
   photographs: readonly Photograph[],
-  featured?: Photograph,
+  page: "portfolio" | "gallery" = "gallery",
 ) {
   const base = siteUrl.replace(/\/+$/, "");
-  const ordered = arrangePhotographs(photographs, "curated");
-  const cover = featured ?? ordered[0];
-  const url = featured ? `${base}/` : `${base}/gallery/`;
+  const home = page === "portfolio";
+  const ordered = home ? photographs : arrangePhotographs(photographs, "curated");
+  const cover = ordered[0];
+  const url = home ? `${base}/` : `${base}/gallery/`;
 
   return {
     "@context": "https://schema.org",
@@ -95,10 +98,10 @@ export function buildWebsiteJsonLd(
       {
         "@type": "ImageGallery",
         "@id": `${url}#gallery`,
-        name: featured?.editorial.series ?? "art.dcesares.dev — Photography",
+        name: home ? PORTFOLIO_TITLE : "art.dcesares.dev — Photography",
         url,
         isPartOf: { "@id": `${base}/#website` },
-        description: `Exploratory photography showcase by ${AUTHOR_NAME}, ${AUTHOR_MOTTO}.`,
+        description: home ? PORTFOLIO_DESCRIPTION : `Exploratory photography showcase by ${AUTHOR_NAME}, ${AUTHOR_MOTTO}.`,
         creator: { "@id": `${MAIN_SITE_URL}/#person` },
         ...(cover
           ? { image: resolveAbsoluteUrl(base, cover.image.og.url) }
@@ -163,10 +166,10 @@ export function buildSeriesJsonLd(
   seriesName: string,
   seriesSlug: string,
   photographs: readonly Photograph[],
+  cover = photographs[0],
 ) {
   const base = siteUrl.replace(/\/+$/, "");
   const url = `${base}/series/${seriesSlug}/`;
-  const cover = photographs[0];
 
   return {
     "@context": "https://schema.org",
@@ -235,7 +238,7 @@ export function renderLlmsTxt(
     "",
     "## Viewing Surfaces",
     "",
-    `- [Featured series](${base}/) — illustrated introduction and interactive filmstrip`,
+    `- [Photography portfolio](${base}/) — selected work by ${AUTHOR_NAME} across the catalog`,
     `- [Gallery](${base}/gallery/) — editorial wall, contact sheet, studio table and light walk`,
     `- Monograph Photobook Spreads: available on every Series page`,
     `- Exhibition View: full-viewport inspection with Darkroom Mode, Adaptive Paper Wash, Optical Loupe, and 5-swatch Pigment Strip`,

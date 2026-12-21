@@ -1,0 +1,62 @@
+---
+import { Image } from "astro:assets";
+import sketch from "../assets/saude-sketch.webp";
+import PrintSequence from "../layouts/PrintSequence.astro";
+import type { Photograph } from "../lib/types";
+import { buildSeriesJsonLd, SITE_URL } from "../lib/seo";
+
+interface Props {
+  seriesName: string;
+  seriesSlug: string;
+  photographs: Photograph[];
+}
+const { seriesName, seriesSlug, photographs: prints } = Astro.props;
+const path = `/series/${seriesSlug}/`;
+const initial = Math.max(0, prints.findIndex(p => p.slug === "bafo-da-prainha-samba"));
+const cover = prints[initial];
+const details = [
+  { slug: "saude-balconies-and-tables", x: 29, y: 36 },
+  { slug: "cobblestone-low-angle-run", x: 54, y: 88 },
+  { slug: "saude-striped-canopy", x: 76, y: 62 },
+];
+---
+
+<PrintSequence
+  title="Saúde, Rio de Janeiro — Isaac D’Césares"
+  description="Explore the streets of Saúde, Rio de Janeiro, in photographs by Isaac D’Césares."
+  canonicalPath={path}
+  label={seriesName}
+  spreads={prints.map(p => [p])}
+  initial={initial}
+  jsonLd={buildSeriesJsonLd(Astro.site?.toString() ?? SITE_URL, seriesName, seriesSlug, prints, cover)}
+>
+  <div class="imprint">
+    <svg class="sun" viewBox="-32 -32 64 64" aria-hidden="true">
+      {Array.from({ length: 16 }, (_, i) => (
+        <path transform={`rotate(${i * 22.5})`} fill="currentColor"
+          d={i % 2 ? "M-1.5-11Q-3-16 0-20T1-29Q4-25 2-20T1-11Z" : "M-1-10C-5-18 2-22 0-32C6-24-1-18 2-11Z"} />
+      ))}
+    </svg>
+    Rio de Janeiro <span>/</span> {cover.editorial.year}
+  </div>
+  <h1>Saúde</h1>
+  <div class="street" role="group" aria-label="Explore street details in the illustration">
+    <Image src={sketch} alt="" format="webp" quality={92} loading="eager" fetchpriority="low"
+      widths={[360, 480, 720, 960, 1280]}
+      sizes="(max-width: 760px) 46vw, min(39vw, 656px)" />
+    {details.map(({slug, x, y}) => {
+      const print = prints.find(p => p.slug === slug);
+      return print && (
+        <button type="button" data-select={slug} class="landmark"
+          style={`left:${x}%;top:${y}%`}
+          aria-label={`Show ${print.editorial.title}`}>
+          <span aria-hidden="true">{print.editorial.title}</span>
+        </button>
+      );
+    })}
+  </div>
+  <a class="book-link" href={`${path}book/`}>
+    Open photobook
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M5 3h12v12" /></svg>
+  </a>
+</PrintSequence>

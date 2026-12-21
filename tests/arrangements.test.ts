@@ -3,6 +3,7 @@ import {
   arrangePhotographs,
   getAdjacentSlugs,
   groupBySeries,
+  portfolioSpreads,
 } from "../src/lib/arrangements";
 import type { Photograph } from "../src/lib/types";
 
@@ -47,6 +48,23 @@ const SAMPLE: Photograph[] = [
   makePhoto("delta", { curatedOrder: 2, series: "Lapa", capturedAt: "2026-04-15" }),
   makePhoto("epsilon", { year: 2026 }),
 ];
+
+describe("portfolioSpreads", () => {
+  it("interleaves work across series and standalone photographs", () => {
+    expect(portfolioSpreads(SAMPLE).flat().map(p => p.slug)).toEqual([
+      "beta", "delta", "epsilon", "alpha", "gamma",
+    ]);
+    expect(portfolioSpreads([])).toEqual([]);
+  });
+
+  it("pairs slim portraits once, keeping landscapes and the last odd portrait intact", () => {
+    const photos = ["a", "b", "c", "d"].map(slug => makePhoto(slug));
+    for (const i of [0, 2, 3]) photos[i].image.width = 560;
+    expect(portfolioSpreads(photos).map(group => group.map(p => p.slug))).toEqual([
+      ["a", "c"], ["b"], ["d"],
+    ]);
+  });
+});
 
 describe("arrangePhotographs", () => {
   it("shuffled with a fixed seed is deterministic and does not mutate input", () => {
