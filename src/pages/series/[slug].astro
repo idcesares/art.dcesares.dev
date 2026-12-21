@@ -37,6 +37,16 @@ const siteBase = Astro.site?.toString() ?? SITE_URL;
 const jsonLd = buildSeriesJsonLd(siteBase, seriesName, seriesSlug, photographs);
 const spreads = buildMonographSpreads(seriesName, photographs);
 
+function plateSources({ image }: Photograph) {
+  const ratio = image.width / image.height;
+  const heightLimit = `${ratio * 50}dvh, ${ratio * 460}px`;
+  return {
+    src: image.fallbackSrc,
+    srcset: image.galleryWebpSrcset,
+    sizes: `(max-width: 720px) min(90vw, ${heightLimit}), min(44vw, ${heightLimit})`,
+  };
+}
+
 function getAspectCategory(width: number, height: number): string {
   const ratio = width / height;
   if (ratio > 1.2) return "landscape";
@@ -122,7 +132,8 @@ function getAspectCategory(width: number, height: number): string {
                         aria-description={spread.lead.editorial.caption}
                       >
                         <img
-                          src={spread.lead.image.fallbackSrc}
+                          {...plateSources(spread.lead)}
+                          fetchpriority="high"
                           alt={spread.lead.editorial.caption ?? spread.lead.editorial.title}
                           width={spread.lead.image.width}
                           height={spread.lead.image.height}
@@ -168,7 +179,8 @@ function getAspectCategory(width: number, height: number): string {
                         aria-description={p.editorial.caption}
                       >
                         <img
-                          src={p.image.fallbackSrc}
+                          {...plateSources(p)}
+                          loading="lazy"
                           alt={p.editorial.caption ?? p.editorial.title}
                           width={p.image.width}
                           height={p.image.height}
@@ -198,7 +210,8 @@ function getAspectCategory(width: number, height: number): string {
                           aria-description={spread.left.editorial.caption}
                         >
                           <img
-                            src={spread.left.image.fallbackSrc}
+                            {...plateSources(spread.left)}
+                            loading="lazy"
                             alt={spread.left.editorial.caption ?? spread.left.editorial.title}
                             width={spread.left.image.width}
                             height={spread.left.image.height}
@@ -225,7 +238,8 @@ function getAspectCategory(width: number, height: number): string {
                           aria-description={spread.right.editorial.caption}
                         >
                           <img
-                            src={spread.right.image.fallbackSrc}
+                            {...plateSources(spread.right)}
+                            loading="lazy"
                             alt={spread.right.editorial.caption ?? spread.right.editorial.title}
                             width={spread.right.image.width}
                             height={spread.right.image.height}
@@ -385,19 +399,20 @@ function getAspectCategory(width: number, height: number): string {
                       <source
                         type="image/avif"
                         srcset={photo.image.galleryAvifSrcset}
-                        sizes={sizes}
+                        sizes={`auto, ${sizes}`}
                       />
                       <source
                         type="image/webp"
                         srcset={photo.image.galleryWebpSrcset}
-                        sizes={sizes}
+                        sizes={`auto, ${sizes}`}
                       />
                       <img
                         src={photo.image.fallbackSrc}
                         alt={photo.editorial.caption ?? photo.editorial.title}
                         width={photo.image.width}
                         height={photo.image.height}
-                        loading="eager"
+                        loading="lazy"
+                        sizes={`auto, ${sizes}`}
                         decoding="async"
                         class="gal-photo-img"
                         data-protected-photo

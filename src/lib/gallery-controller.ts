@@ -370,7 +370,8 @@ export function initGallery(): void {
         year: card.dataset.year ?? "",
         location: card.dataset.location ?? "",
         series: card.dataset.series ?? "",
-        src: img?.currentSrc || img?.src || "",
+        // A contact-sheet thumbnail cannot supply the detail needed for zoom.
+        src: img?.src || "",
         aspectRatio: Number(arRaw) || 1.33,
         dominant: card.dataset.dominant ?? "",
         frameCode: `${String(idx + 1).padStart(2, "0")}A`,
@@ -605,6 +606,9 @@ export function initGallery(): void {
 
     ordered.forEach((card, idx) => {
       card.style.setProperty("--stagger-index", String(Math.min(idx, 8)));
+      // The first visible print depends on the visitor's arrangement.
+      const image = card.querySelector("img");
+      if (image) image.fetchPriority = idx === 0 ? "high" : "auto";
       const frameEl = card.querySelector<HTMLElement>(".gal-sheet-frame");
       if (frameEl) {
         frameEl.textContent = `${String(idx + 1).padStart(2, "0")}A`;

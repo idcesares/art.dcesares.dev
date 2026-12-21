@@ -100,7 +100,10 @@ export function createOpticalLoupe(options: OpticalLoupeOptions): OpticalLoupeHa
     const bgX = -(relX * zoom - size / 2);
     const bgY = -(relY * zoom - size / 2);
 
-    lens.style.backgroundImage = `url("${src}")`;
+    // Keep the visible thumbnail beneath the detail image while it loads.
+    lens.style.backgroundImage = currentImg.loading === "lazy" && currentImg.src !== src
+      ? `url("${currentImg.src}"), url("${src}")`
+      : `url("${src}")`;
     lens.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
     lens.style.backgroundPosition = `${bgX.toFixed(1)}px ${bgY.toFixed(1)}px`;
     lens.style.transform = `translate3d(${(pointerX - size / 2).toFixed(1)}px, ${(pointerY - size / 2).toFixed(1)}px, 0)`;

@@ -4,7 +4,11 @@ import path from "node:path";
 import sharp from "sharp";
 import type { PhotographImage } from "./types";
 
-const GALLERY_EDGES = [240, 640, 1280, 1920] as const;
+const GALLERY_EDGES = [240, 640, 768, 1280, 1920] as const;
+// The filmstrip uses WebP directly. Fill the gaps on either side of 240px
+// without creating a second format for images that never request it.
+const THUMBNAIL_EDGES = [160, 384];
+const WEBP_EDGES = [...GALLERY_EDGES, ...THUMBNAIL_EDGES].sort((a, b) => a - b);
 const EXHIBITION_EDGES = [1280, 1920, 2400] as const;
 const OG_MAX_EDGE = 800;
 
@@ -106,7 +110,7 @@ export async function generatePhotographDerivatives(
   const origHeight = meta.height ?? 1000;
   const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
 
-  const uniqueEdges = Array.from(new Set([...GALLERY_EDGES, ...EXHIBITION_EDGES]));
+  const uniqueEdges = new Set([...WEBP_EDGES, ...EXHIBITION_EDGES]);
   const renderedByEdge = new Map<
     number,
     { width: number; height: number; avifUrl: string; webpUrl: string }
@@ -114,7 +118,12 @@ export async function generatePhotographDerivatives(
 
   for (const edge of uniqueEdges) {
     const dims = computeLongEdgeDimensions(origWidth, origHeight, edge);
-    const id = opaqueId(`${slug}:${contentHash}:${dims.width}x${dims.height}`);
+    // Only reduced previews use the display encodes. Keep full-size prints
+    // byte-identical, even when the source is smaller than the requested edge.
+    const preview = edge === 768 && Math.max(origWidth, origHeight) > edge;
+    const webpOnly = THUMBNAIL_EDGES.includes(edge);
+    const recipe = preview ? ":avif70-webp86" : "";
+    const id = opaqueId(`${slug}:${contentHash}:${dims.width}x${dims.height}${recipe}`);
     const avifName = `${id}.avif`;
     const webpName = `${id}.webp`;
     const quality = edge >= 2400 ? 92 : 90;
@@ -123,13 +132,13 @@ export async function generatePhotographDerivatives(
     const webpPublic = path.join(PUBLIC_PHOTOS_DIR, webpName);
 
     await Promise.all([
-      ensureDerivative(buffer, avifPublic, dims, "avif", quality),
-      ensureDerivative(buffer, webpPublic, dims, "webp", quality),
+      !webpOnly && ensureDerivative(buffer, avifPublic, dims, "avif", preview ? 70 : quality),
+      ensureDerivative(buffer, webpPublic, dims, "webp", preview ? 86 : quality),
     ]);
 
     if (mirrorToDist) {
       await Promise.all([
-        fs.copyFile(avifPublic, path.join(DIST_PHOTOS_DIR, avifName)),
+        !webpOnly && fs.copyFile(avifPublic, path.join(DIST_PHOTOS_DIR, avifName)),
         fs.copyFile(webpPublic, path.join(DIST_PHOTOS_DIR, webpName)),
       ]);
     }
@@ -174,7 +183,7 @@ export async function generatePhotographDerivatives(
     width: maxDims.width,
     height: maxDims.height,
     galleryAvifSrcset: buildSrcset(GALLERY_EDGES, "avifUrl"),
-    galleryWebpSrcset: buildSrcset(GALLERY_EDGES, "webpUrl"),
+    galleryWebpSrcset: buildSrcset(WEBP_EDGES, "webpUrl"),
     exhibitionAvifSrcset: buildSrcset(EXHIBITION_EDGES, "avifUrl"),
     exhibitionWebpSrcset: buildSrcset(EXHIBITION_EDGES, "webpUrl"),
     fallbackSrc: fallbackItem.webpUrl,

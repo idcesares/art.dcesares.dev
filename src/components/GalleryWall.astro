@@ -256,19 +256,20 @@ function formatPhaseLabel(phase?: string): string {
                   <source
                     type="image/avif"
                     srcset={photo.image.galleryAvifSrcset}
-                    sizes={sizes}
+                    sizes={`auto, ${sizes}`}
                   />
                   <source
                     type="image/webp"
                     srcset={photo.image.galleryWebpSrcset}
-                    sizes={sizes}
+                    sizes={`auto, ${sizes}`}
                   />
                   <img
                     src={photo.image.fallbackSrc}
                     alt={photo.editorial.caption ?? photo.editorial.title}
                     width={photo.image.width}
                     height={photo.image.height}
-                    loading="eager"
+                    loading="lazy"
+                    sizes={`auto, ${sizes}`}
                     decoding="async"
                     class="gal-photo-img"
                     data-protected-photo
