@@ -213,7 +213,7 @@ export function renderLlmsTxt(
   const lines: string[] = [
     "# art.dcesares.dev",
     "",
-    `> Personal photography showcase and exploratory gallery by ${AUTHOR_NAME} — ${AUTHOR_MOTTO}. Part of the [dcesares.dev](${MAIN_SITE_URL}) ecosystem, built on [The Membrane Palette](${DESIGN_SYSTEM_URL}).`,
+    `> Personal photography showcase and exploratory gallery by ${AUTHOR_NAME} — ${AUTHOR_MOTTO}. Part of the [dcesares.dev](${MAIN_SITE_URL}) ecosystem, built on [The Membrane](${DESIGN_SYSTEM_URL}).`,
     "",
     "## Ecosystem & Identity",
     "",
@@ -223,7 +223,7 @@ export function renderLlmsTxt(
     `- GitHub: [${GITHUB_URL}](${GITHUB_URL})`,
     `- LinkedIn: [${LINKEDIN_URL}](${LINKEDIN_URL})`,
     `- ORCID: [${ORCID_URL}](${ORCID_URL})`,
-    `- Design system: [The Membrane Palette](${DESIGN_SYSTEM_URL})`,
+    `- Design system: [The Membrane](${DESIGN_SYSTEM_URL})`,
     `- Diptych Studio (side-by-side comparison): [diptych](${base}/diptych/)`,
     `- Complete machine-readable catalog: [llms-full.txt](${base}/llms-full.txt)`,
     `- Sitemap: [sitemap.xml](${base}/sitemap.xml)`,
