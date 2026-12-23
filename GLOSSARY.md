@@ -1,6 +1,6 @@
 # art.dcesares.dev
 
-A personal photography showcase and exploratory gallery built on the Membrane Palette design system.
+A personal photography showcase and exploratory gallery built on The Membrane design system.
 
 ## Language
 
