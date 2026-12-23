@@ -23,7 +23,13 @@ const request = z
             slug,
             file: z.string().optional(),
             replace: z.boolean().default(false),
-            fields: editorial.partial(),
+            fields: editorial.partial().extend({
+              series: editorial.shape.series.nullable(),
+              caption: editorial.shape.caption.nullable(),
+              location: editorial.shape.location.nullable(),
+              year: editorial.shape.year.nullable(),
+              technicalOverrides: editorial.shape.technicalOverrides.nullable(),
+            }),
             provenance: z.record(
               z.enum(["author", "visual", "exif", "suggestion"]),
             ),
@@ -96,6 +102,8 @@ export async function propose(head: string) {
         throw new Error("Missing field provenance: " + field);
     }
     const data = { ...before, ...fields };
+    for (const key of Object.keys(data) as (keyof typeof data)[])
+      if (data[key] === null) delete data[key];
     const warnings: string[] = [];
     let source;
     if (file) {
@@ -120,7 +128,20 @@ export async function propose(head: string) {
       if (item.technical.coordinates) warnings.push("GPS removed");
       if (before)
         warnings.push("Replaces existing media. Verify identity and quality.");
+      if (item.classification.status !== "new") {
+        const match = item.classification;
+        warnings.push(
+          "File matches " +
+            match.matchedSlug +
+            " (" +
+            match.status +
+            ", " +
+            match.reason +
+            "). Confirm the target.",
+        );
+      }
       source = {
+        classification: item.classification,
         sha256: item.sha256,
         width: item.width,
         height: item.height,

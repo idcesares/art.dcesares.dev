@@ -87,6 +87,9 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
     commit();
     expect(() => run("apply", "--approve", digest)).toThrow(/stale/i);
     const approved = run("preview").digest;
+    await write("inbox/notes.md", "changed");
+    expect(() => run("apply", "--approve", approved)).toThrow(/stale/i);
+    await write("inbox/notes.md", "Confidential notes");
     expect(run("apply", "--approve", approved).status).toBe("applied");
     expect(run("apply", "--approve", approved).status).toBe("unchanged");
     const yaml = await fs.readFile(
@@ -108,6 +111,41 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
       provenance: { series: "author" },
     });
     expect(run("plan").changes[0].after.title).toBe("Blue");
+    const update = run("preview").digest;
+    expect(run("apply", "--approve", update, "--remote").status).toBe(
+      "applied",
+    );
+    expect(run("apply", "--approve", update, "--remote").status).toBe(
+      "unchanged",
+    );
+    commit();
+    await propose({
+      ...item,
+      slug: "kept",
+      replace: true,
+      file: "kept.jpg",
+      fields: {},
+      provenance: {},
+    });
+    await write("inbox/kept.jpg", await photo("red"));
+    const proposed = run("plan").changes[0];
+    expect(proposed.source.classification).toMatchObject({
+      status: "conflict",
+      matchedSlug: "kept",
+      reason: "not-higher-quality",
+    });
+    expect(proposed.after).toMatchObject({
+      title: "Kept",
+      series: "Saúde",
+      curatedOrder: 1,
+    });
+    expect(proposed.warnings.join(" ")).toMatch(/resolution/);
+    await propose({
+      slug: "new-print",
+      fields: { series: null },
+      provenance: { series: "author" },
+    });
+    expect(run("plan").changes[0].after.series).toBeUndefined();
   } finally {
     await fs.rm(cwd, { recursive: true });
   }

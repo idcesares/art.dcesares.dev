@@ -200,14 +200,12 @@ function formatPhaseLabel(phase?: string): string {
         {photographs.map((photo, index) => {
           const aspect = getAspectCategory(photo.image.width, photo.image.height);
           const dateKey =
-            photo.technical.capturedAt ??
             (photo.editorial.year ? `${photo.editorial.year}-00-00` : "0000-00-00");
           const curated =
             typeof photo.editorial.curatedOrder === "number"
               ? String(photo.editorial.curatedOrder)
               : "";
           const yearLabel =
-            photo.technical.capturedAt?.slice(0, 4) ??
             (photo.editorial.year ? String(photo.editorial.year) : "");
           const sizes =
             aspect === "landscape"
@@ -223,7 +221,7 @@ function formatPhaseLabel(phase?: string): string {
             photo.technical.lens ?? photo.technical.camera ?? yearLabel;
           const walkMeta = [
             formatPhaseLabel(lightPhase),
-            photo.technical.coordinates ?? photo.editorial.location,
+            photo.editorial.location,
           ]
             .filter(Boolean)
             .join(" · ");

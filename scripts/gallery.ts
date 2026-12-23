@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { stringify } from "yaml";
 import { cacheMasters, catalog, propose } from "./gallery-plan.ts";
-import { ensureObject, r2 } from "./storage.ts";
+import { ensureObject, fetchMaster, r2 } from "./storage.ts";
 import { digest, masterName } from "../src/lib/masters.ts";
 
 process.umask(0o077);
@@ -102,8 +102,19 @@ async function main() {
           stringify(c.after),
       ),
     );
-    if (matches.every(Boolean) && !remote)
-      return { status: "unchanged", digest: saved.id };
+    if (matches.every(Boolean)) {
+      if (remote && saved.storage !== "r2")
+        throw new Error(
+          "Local-only edits cannot be published. Repeat in a clean branch.",
+        );
+      if (remote) {
+        for (const change of (saved.plan as Plan).changes) {
+          if (change.source && change.after.master)
+            await fetchMaster(r2("MASTER"), change.after.master);
+        }
+      }
+      return { status: "unchanged", digest: saved.id, storage: saved.storage };
+    }
   }
   requireClean();
   const result = await propose(base);
@@ -121,8 +132,30 @@ async function main() {
   }
   requireClean();
   if (head() !== base) throw new Error("Stale revision");
+  const prior = JSON.parse(await fs.readFile(receipt, "utf8"));
+  if (prior.id !== id) throw new Error("Stale preview");
+  const storage = remote ? "r2" : "local";
+  await fs.writeFile(receipt, JSON.stringify({ ...prior, storage }));
+  // Prepare the whole batch before changing any tracked file.
+  const stage = await fs.mkdtemp(".gallery/apply-");
   for (const c of plan.changes)
-    await fs.writeFile(filename(c.slug), stringify(c.after));
+    await fs.writeFile(path.join(stage, c.slug), stringify(c.after));
+  requireClean();
+  const written = [];
+  try {
+    for (const c of plan.changes) {
+      const target = filename(c.slug);
+      const backup = c.before ? await fs.readFile(target) : undefined;
+      await fs.rename(path.join(stage, c.slug), target);
+      written.push({ target, backup });
+    }
+  } catch (error) {
+    for (const { target, backup } of written) {
+      if (backup) await fs.writeFile(target, backup);
+      else await fs.unlink(target);
+    }
+    throw error;
+  }
   return {
     status: "applied",
     storage: remote ? "r2" : "local",

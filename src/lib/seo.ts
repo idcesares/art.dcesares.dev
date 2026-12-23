@@ -142,10 +142,9 @@ export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
           },
         }
       : {}),
-    ...(photo.technical.capturedAt || photo.editorial.year
+    ...(photo.editorial.year
       ? {
-          dateCreated:
-            photo.technical.capturedAt ?? String(photo.editorial.year),
+          dateCreated: String(photo.editorial.year),
         }
       : {}),
     ...(photo.editorial.tags.length > 0
@@ -319,8 +318,6 @@ export function renderLlmsFullTxt(
       if (photo.technical.aperture) techParts.push(photo.technical.aperture);
       if (photo.technical.shutterSpeed) techParts.push(photo.technical.shutterSpeed);
       if (photo.technical.iso) techParts.push(`ISO ${photo.technical.iso}`);
-      if (photo.technical.capturedAt) techParts.push(`Captured: ${photo.technical.capturedAt}`);
-      if (photo.technical.coordinates) techParts.push(`Coordinates: ${photo.technical.coordinates}`);
 
       if (techParts.length > 0) {
         lines.push(`- Technical: ${techParts.join(" · ")}`);
