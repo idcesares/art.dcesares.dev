@@ -18,3 +18,9 @@ inbox/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Private batches, normalized masters and review builds
+.gallery/
+.env*
+.dev.vars*
+.wrangler/

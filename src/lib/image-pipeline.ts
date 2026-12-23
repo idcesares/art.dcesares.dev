@@ -105,7 +105,7 @@ export async function generatePhotographDerivatives(
     }
   }
 
-  const meta = await sharp(buffer).rotate().metadata();
+  const meta = (await sharp(buffer).metadata()).autoOrient;
   const origWidth = meta.width ?? 1000;
   const origHeight = meta.height ?? 1000;
   const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");

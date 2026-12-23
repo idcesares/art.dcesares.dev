@@ -2,6 +2,9 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { parse } from "yaml";
+import { photograph, type Entry } from "./photograph-schema.ts";
+import { readMaster, masterName } from "./masters.ts";
 import { extractTechnicalMetadata } from "./exif.ts";
 import type { TechnicalMetadata } from "./types.ts";
 
@@ -35,6 +38,7 @@ export interface InboxCandidateInput {
 
 export type InboxClassification =
   | { status: "new" }
+  | { status: "duplicate"; reason: "same-batch"; matchedPath: string }
   | { status: "duplicate"; matchedSlug: string; reason: "exact-sha256" }
   | {
       status: "upgrade";
@@ -79,6 +83,7 @@ export interface InboxScanReport {
   catalogDir: string;
   catalog: CatalogSummary;
   items: ScannedInboxItem[];
+  unsupported: string[];
 }
 
 export interface CatalogAuditReport {
@@ -150,87 +155,16 @@ export function classifyInboxCandidate(
   };
 }
 
-interface ParsedYamlSummary {
-  slug: string;
-  filename: string;
-  series?: string;
-  tags: string[];
-  curatedOrder?: number;
-}
+type ParsedYamlSummary = Entry & {slug: string};
 
-function unquote(value: string): string {
-  const trimmed = value.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-}
-
-function parseSimplePhotographYaml(slug: string, raw: string): ParsedYamlSummary {
-  let filename = `${slug}.jpg`;
-  let series: string | undefined;
-  let curatedOrder: number | undefined;
-  const tags: string[] = [];
-  let inTags = false;
-
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-
-    if (inTags) {
-      if (trimmed.startsWith("- ")) {
-        tags.push(unquote(trimmed.slice(2)));
-        continue;
-      }
-      inTags = false;
-    }
-
-    const filenameMatch = /^filename:\s*(.+)$/.exec(trimmed);
-    if (filenameMatch) {
-      filename = unquote(filenameMatch[1]);
-      continue;
-    }
-
-    const seriesMatch = /^series:\s*(.+)$/.exec(trimmed);
-    if (seriesMatch) {
-      series = unquote(seriesMatch[1]);
-      continue;
-    }
-
-    const orderMatch = /^curatedOrder:\s*(\d+)/.exec(trimmed);
-    if (orderMatch) {
-      curatedOrder = Number(orderMatch[1]);
-      continue;
-    }
-
-    if (/^tags:\s*$/.test(trimmed)) {
-      inTags = true;
-      continue;
-    }
-
-    const inlineTagsMatch = /^tags:\s*\[(.+)\]\s*$/.exec(trimmed);
-    if (inlineTagsMatch) {
-      for (const part of inlineTagsMatch[1].split(",")) {
-        const cleaned = unquote(part);
-        if (cleaned) tags.push(cleaned);
-      }
-    }
-  }
-
-  return { slug, filename, series, tags, curatedOrder };
-}
-
-async function inspectImageFile(filePath: string): Promise<{
+async function inspectImageFile(filePath: string | Buffer): Promise<{
   sha256: string;
   width: number;
   height: number;
   bytes: number;
   technical: TechnicalMetadata;
 }> {
-  const buffer = await fs.readFile(filePath);
+  const buffer = typeof filePath === "string" ? await fs.readFile(filePath) : filePath;
   const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
   const [meta, technical] = await Promise.all([
     sharp(buffer).rotate().metadata(),
@@ -238,8 +172,8 @@ async function inspectImageFile(filePath: string): Promise<{
   ]);
   return {
     sha256,
-    width: meta.width ?? 0,
-    height: meta.height ?? 0,
+    width: meta.autoOrient.width,
+    height: meta.autoOrient.height,
     bytes: buffer.length,
     technical,
   };
@@ -277,7 +211,7 @@ async function readExistingCatalog(catalogDir: string): Promise<{
   for (const yamlFile of yamlFiles) {
     const slug = path.basename(yamlFile, ".yaml");
     const raw = await fs.readFile(path.join(catalogDir, yamlFile), "utf-8");
-    const parsed = parseSimplePhotographYaml(slug, raw);
+    const parsed = {slug, ...photograph.parse(parse(raw))};
     entries.push(parsed);
 
     if (parsed.series) seriesSet.add(parsed.series);
@@ -288,12 +222,12 @@ async function readExistingCatalog(catalogDir: string): Promise<{
       maxOrder = parsed.curatedOrder;
     }
 
-    const imgPath = path.join(catalogDir, parsed.filename);
+    const imgPath = parsed.master ? await readMaster(parsed.master) : path.join(catalogDir, parsed.filename!);
     try {
       const info = await inspectImageFile(imgPath);
       images.push({
         slug,
-        filename: parsed.filename,
+        filename: parsed.filename ?? masterName(parsed.master!),
         sha256: info.sha256,
         width: info.width,
         height: info.height,
@@ -346,6 +280,7 @@ export async function scanInbox(
 
   const notesByFolder = new Map<string, ContextNote[]>();
   const imageRelPaths: string[] = [];
+  const unsupported: string[] = [];
 
   for (const rel of relFiles) {
     const ext = path.extname(rel).toLowerCase();
@@ -367,11 +302,12 @@ export async function scanInbox(
 
     if (IMAGE_EXTENSIONS.has(ext)) {
       imageRelPaths.push(rel);
-    }
+    } else unsupported.push(rel);
   }
 
   const items: ScannedInboxItem[] = [];
 
+  const seen = new Map<string, string>();
   for (const rel of imageRelPaths) {
     const abs = path.join(inboxDir, rel);
     const filename = path.posix.basename(rel);
@@ -401,6 +337,8 @@ export async function scanInbox(
       existingImages,
     );
 
+    const previous = seen.get(info.sha256);
+    if (!previous) seen.set(info.sha256, rel);
     items.push({
       relativePath: rel,
       absolutePath: abs,
@@ -411,7 +349,7 @@ export async function scanInbox(
       height: info.height,
       bytes: info.bytes,
       technical: info.technical,
-      classification,
+      classification: previous ? { status: "duplicate", reason: "same-batch", matchedPath: previous } : classification,
       contextNotes,
     });
   }
@@ -420,7 +358,7 @@ export async function scanInbox(
     inboxDir,
     catalogDir,
     catalog: summary,
-    items,
+    items, unsupported,
   };
 }
 
