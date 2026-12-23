@@ -44,3 +44,10 @@ Check duplicate bytes across names, orientation 6, GPS in text exports, changed 
 - [x] Rehearse with synthetic media in the isolated bucket, document limits, and prepare both branches for verification.
 
 Ruling: The native request ceiling is 4 MiB including encoded bytes and code. Bound the whole batch before any writes and retain S3 for larger lossless masters. Never downsize a Photograph to fit transport.
+
+### 6. Full-size connector masters
+- [x] Test canonical manifests, malformed input, interrupted uploads, retries, corrupt and reordered parts, full digest checks and legacy reads.
+- [x] Derive fixed-length content keys from the approved normalized PNG. Verify immutable parts before committing the manifest. Share one bounded reader between the agent and protected release.
+- [x] Rehearse with synthetic high-entropy media through the real connector and isolated S3 driver. Verify cleanup, update the runbook and prepare both CI branches.
+
+Ruling: A 750,000-byte part fits in a single local tool response when base64 encoded. Use a canonical manifest and retain the existing digest in YAML. Avoid storing any additional image rendition.

@@ -3,9 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { stringify } from "yaml";
 import { cacheMasters, catalog, propose } from "./gallery-plan.ts";
-import { ensureObject, fetchMaster, r2 } from "./storage.ts";
-import { digest, masterName } from "../src/lib/masters.ts";
+import { ensureMaster, fetchMaster, r2 } from "./storage.ts";
+import { digest } from "../src/lib/masters.ts";
 
+import { layout } from "./master-layout.ts";
 process.umask(0o077);
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).trimEnd();
@@ -130,15 +131,18 @@ async function main() {
     if (head() !== base) throw new Error("Stale revision");
     return {
       digest: id,
-      masters: [...masters].map(([id, bytes]) => ({ id, bytes: bytes.length })),
+      masters: [...masters].map(([id, bytes]) => ({
+        id,
+        bytes: bytes.length,
+        layout: layout(id, bytes),
+      })),
     };
   }
   if (command === "preview")
     return { ...plan, digest: id, directory: await preview(plan, id) };
   if (remote && masters.size) {
     const store = r2("MASTER");
-    for (const [key, data] of masters)
-      await ensureObject(store, masterName(key), data);
+    for (const [key, data] of masters) await ensureMaster(store, key, data);
   }
   requireClean();
   if (head() !== base) throw new Error("Stale revision");

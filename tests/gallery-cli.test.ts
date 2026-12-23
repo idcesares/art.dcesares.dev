@@ -128,6 +128,18 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
     expect(() => hydrate(masterId, Buffer.from("invalid"))).toThrow(/corrupt/i);
     expect(() => hydrate("0".repeat(64), original)).toThrow(/unknown/i);
     await expect(fs.access(masterFile)).rejects.toThrow();
+    const bridge = (input: string) =>
+      execFileSync(
+        process.execPath,
+        [path.resolve("scripts/hydrate.ts"), "--bridge", masterId],
+        { cwd, input, encoding: "utf8", stdio: "pipe" },
+      );
+    expect(() => bridge("-\nYQ==\n")).toThrow(/digest/i);
+    await expect(fs.access(masterFile)).rejects.toThrow();
+    expect(bridge("-\n" + original.toString("base64") + "\n")).toBe(
+      masterId + ".v1.manifest\n" + masterId + ".png\n",
+    );
+    expect((await fs.readFile(masterFile)).equals(original)).toBe(true);
     hydrate(masterId, original);
     expect((await fs.readFile(masterFile)).equals(original)).toBe(true);
     commit();
