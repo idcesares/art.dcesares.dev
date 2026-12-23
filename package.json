@@ -15,7 +15,7 @@
     "deploy": "node scripts/deploy.ts"
   },
   "dependencies": {
-    "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane-Palette#v3.1.2",
+    "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane#v3.1.2",
     "astro": "^5.12.0",
     "exifr": "^7.1.3"
   },
