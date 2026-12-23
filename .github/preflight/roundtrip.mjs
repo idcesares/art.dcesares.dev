@@ -1,3 +1,4 @@
+import { chunkTest } from './chunk-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
@@ -43,6 +44,8 @@ async function run() {
     check(apply().status === 'unchanged');
     check(expected.equals(await fetchMaster(store, id)));
     console.log('PASS idempotent retry and fresh read');
+    phase='chunked master hydration';
+    await chunkTest(store,s3,bucket);
   } catch {
     console.log('FAIL storage phase', phase);
     process.exitCode = 1;

@@ -5,7 +5,7 @@ git -C app archive HEAD -- package.json astro.config.mjs tsconfig.json src scrip
 mkdir -p trial/src/content/photographs trial/.gallery
 cp app/src/content/photographs/README.md trial/src/content/photographs/
 ln -s "$PWD/app/node_modules" trial/node_modules
-cp harness/.github/preflight/roundtrip.mjs trial/.gallery/
+cp harness/.github/preflight/{roundtrip,chunk-test}.mjs trial/.gallery/
 cd trial
 git init -qb rehearsal
 echo /node_modules >> .git/info/exclude
