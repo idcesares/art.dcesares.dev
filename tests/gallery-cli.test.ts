@@ -77,7 +77,19 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
     const { digest } = run("plan");
     expect(() => run("apply", "--approve", digest)).toThrow(/preview/i);
     expect(run("preview").digest).toBe(digest);
+    const batch = run("stage", "--approve", digest);
+    expect(batch.digest).toBe(digest);
+    expect(batch.masters).toEqual([
+      {
+        id: run("plan").changes[0].after.master,
+        bytes: expect.any(Number),
+      },
+    ]);
+    await expect(
+      fs.access(path.join(cwd, catalog + "new-print.yaml")),
+    ).rejects.toThrow();
     await write("inbox/private.jpg", await photo("red", 1300));
+    expect(() => run("stage", "--approve", digest)).toThrow(/stale/i);
     expect(() => run("apply", "--approve", digest)).toThrow(/stale/i);
     await write("inbox/private.jpg", await photo("blue", 1300));
     await propose({ ...item, fields: { title: "Red", series: "New" } });
@@ -92,6 +104,7 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
     await write("inbox/notes.md", "Confidential notes");
     expect(run("apply", "--approve", approved).status).toBe("applied");
     expect(run("apply", "--approve", approved).status).toBe("unchanged");
+    expect(() => run("stage", "--approve", approved)).toThrow(/clean/i);
     const yaml = await fs.readFile(
       path.join(cwd, catalog + "new-print.yaml"),
       "utf8",
@@ -102,6 +115,21 @@ it("pins the private preview to bytes, metadata and revision, then applies once"
       master: expect.stringMatching(/^[a-f0-9]{64}$/),
       curatedOrder: 2,
     });
+    const hydrate = (id: string, input: Buffer) =>
+      execFileSync(
+        process.execPath,
+        [path.resolve("scripts/hydrate.ts"), "--cache", id],
+        { cwd, input, stdio: "pipe" },
+      );
+    const masterId = parse(yaml).master;
+    const masterFile = path.join(cwd, ".gallery/masters", masterId + ".png");
+    const original = await fs.readFile(masterFile);
+    await fs.unlink(masterFile);
+    expect(() => hydrate(masterId, Buffer.from("invalid"))).toThrow(/corrupt/i);
+    expect(() => hydrate("0".repeat(64), original)).toThrow(/unknown/i);
+    await expect(fs.access(masterFile)).rejects.toThrow();
+    hydrate(masterId, original);
+    expect((await fs.readFile(masterFile)).equals(original)).toBe(true);
     commit();
     await propose({ ...item, slug: "second" });
     expect(() => run("plan")).toThrow(/duplicate/i);

@@ -36,3 +36,11 @@ Check duplicate bytes across names, orientation 6, GPS in text exports, changed 
 ### 4. Operator verification
 - [x] Update project skills and inbox instructions with the chat handoff, approval, provisioning and recovery procedures.
 - [x] Run typecheck, tests and build. Smoke test private previews at phone and desktop widths through the homepage and Saúde. Inspect branch diff and open a draft PR only.
+
+### 5. Native connector handoff
+- [x] Synchronize the feature branch with main and confirm the renamed package retains its lockfile commit.
+- [x] Add failing CLI and connector tests for approval, wrong bytes, replay, size and receipt boundaries.
+- [x] Recompute the approved batch before upload and again before local application. Use a reviewed host adapter to verify actual R2 reads independently. Never import a caller's remote receipt.
+- [x] Rehearse with synthetic media in the isolated bucket, document limits, and prepare both branches for verification.
+
+Ruling: The native request ceiling is 4 MiB including encoded bytes and code. Bound the whole batch before any writes and retain S3 for larger lossless masters. Never downsize a Photograph to fit transport.

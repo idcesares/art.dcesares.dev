@@ -68,19 +68,21 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   const remote = command === "apply" && args.at(-1) === "--remote";
   if (remote) args.pop();
+  const approved = command === "apply" || command === "stage";
   if (
-    !["plan", "preview", "apply"].includes(command) ||
-    (command === "apply"
+    (!approved && !["plan", "preview"].includes(command)) ||
+    (approved
       ? args.length !== 2 ||
         args[0] !== "--approve" ||
         !/^[a-f0-9]{64}$/.test(args[1])
       : args.length)
   )
     throw new Error(
-      "Usage: gallery plan | preview | apply --approve <preview digest> [--remote]",
+      "Usage: gallery plan | preview | stage --approve <digest> | apply --approve <preview digest> [--remote]",
     );
   const base = head();
-  if (command === "apply") {
+  if (approved) {
+    if (command === "stage") requireClean();
     const branch = git("branch", "--show-current");
     if (!branch || ["main", "master"].includes(branch))
       throw new Error("Use a dedicated feature branch");
@@ -102,7 +104,7 @@ async function main() {
           stringify(c.after),
       ),
     );
-    if (matches.every(Boolean)) {
+    if (command === "apply" && matches.every(Boolean)) {
       if (remote && saved.storage !== "r2")
         throw new Error(
           "Local-only edits cannot be published. Repeat in a clean branch.",
@@ -120,9 +122,17 @@ async function main() {
   const result = await propose(base);
   const { plan, digest: id, masters } = result;
   if (command === "plan") return { ...plan, digest: id };
-  if (command === "apply" && id !== args[1])
+  if (approved && id !== args[1])
     throw new Error("Stale approval. Review a new preview.");
   await cacheMasters(masters);
+  if (command === "stage") {
+    requireClean();
+    if (head() !== base) throw new Error("Stale revision");
+    return {
+      digest: id,
+      masters: [...masters].map(([id, bytes]) => ({ id, bytes: bytes.length })),
+    };
+  }
   if (command === "preview")
     return { ...plan, digest: id, directory: await preview(plan, id) };
   if (remote && masters.size) {
