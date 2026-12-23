@@ -1,9 +1,9 @@
-import fs from "node:fs/promises";
+import { publicTechnical } from "./masters";
 import path from "node:path";
 import { getCollection } from "astro:content";
 import { extractTechnicalMetadata } from "./exif";
 import { generatePhotographDerivatives } from "./image-pipeline";
-import { createLocalMediaSource } from "./media-source";
+import { createLocalMediaSource, readPhotograph } from "./media-source";
 import { extractPhotographPigment } from "./pigment";
 import type { Photograph } from "./types";
 
@@ -15,8 +15,7 @@ export async function loadPhotographCatalog(): Promise<Photograph[]> {
 
   const photographs = await Promise.all(
     entries.map(async (entry) => {
-      const filePath = mediaSource.resolveFilePath(entry.data.filename);
-      const buffer = await fs.readFile(filePath);
+      const buffer = await readPhotograph(entry.data, mediaSource);
       const [technical, image, pigment] = await Promise.all([
         extractTechnicalMetadata(buffer, entry.data.technicalOverrides),
         generatePhotographDerivatives(entry.id, buffer),
@@ -35,7 +34,7 @@ export async function loadPhotographCatalog(): Promise<Photograph[]> {
           tags: entry.data.tags,
           curatedOrder: entry.data.curatedOrder,
         },
-        technical,
+        technical: publicTechnical(technical),
         pigment,
       } satisfies Photograph;
     }),

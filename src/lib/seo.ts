@@ -1,3 +1,5 @@
+import { slugifySeries } from "./series-slug";
+export { slugifySeries };
 import { arrangePhotographs, groupBySeries } from "./arrangements";
 import type { Photograph } from "./types";
 
@@ -14,15 +16,6 @@ export const AUTHOR_MOTTO = "researcher, educator, and developer";
 export const AUTHOR_PORTRAIT_PATH = "/images/isaac-portrait.webp";
 export const PORTFOLIO_TITLE = "Isaac D’Césares — Photography";
 export const PORTFOLIO_DESCRIPTION = "Photographs by Isaac D’Césares exploring street life, architecture and everyday gestures through light and color. Browse selected works and photographic series.";
-
-export function slugifySeries(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 export function resolveAbsoluteUrl(siteUrl: string, pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) {
@@ -149,10 +142,9 @@ export function buildPhotographJsonLd(siteUrl: string, photo: Photograph) {
           },
         }
       : {}),
-    ...(photo.technical.capturedAt || photo.editorial.year
+    ...(photo.editorial.year
       ? {
-          dateCreated:
-            photo.technical.capturedAt ?? String(photo.editorial.year),
+          dateCreated: String(photo.editorial.year),
         }
       : {}),
     ...(photo.editorial.tags.length > 0
@@ -326,8 +318,6 @@ export function renderLlmsFullTxt(
       if (photo.technical.aperture) techParts.push(photo.technical.aperture);
       if (photo.technical.shutterSpeed) techParts.push(photo.technical.shutterSpeed);
       if (photo.technical.iso) techParts.push(`ISO ${photo.technical.iso}`);
-      if (photo.technical.capturedAt) techParts.push(`Captured: ${photo.technical.capturedAt}`);
-      if (photo.technical.coordinates) techParts.push(`Coordinates: ${photo.technical.coordinates}`);
 
       if (techParts.length > 0) {
         lines.push(`- Technical: ${techParts.join(" · ")}`);

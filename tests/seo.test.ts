@@ -115,12 +115,12 @@ describe("GEO llms.txt, llms-full.txt, and sitemap.xml", () => {
     expect(txt).not.toMatch(/UFRJ|master/i);
   });
 
-  it("renders llms-full.txt with full editorial and technical metadata", () => {
+  it("renders llms-full.txt with reviewed fields and no GPS", () => {
     const full = renderLlmsFullTxt("https://art.dcesares.dev", SAMPLE_PHOTOS);
     expect(full).toContain("Under the Umbrellas");
     expect(full).toContain("Afternoon tables beneath overhead wires.");
     expect(full).toContain("FUJIFILM X100V");
-    expect(full).toContain("22.8976° S, 43.1846° W");
+    expect(full).not.toContain("22.8976° S, 43.1846° W");
     expect(full).toContain("https://dcesares.dev");
   });
 

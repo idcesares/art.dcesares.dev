@@ -43,7 +43,7 @@ An optional Markdown note placed inside the **Inbox** (root or subfolder) provid
 _Avoid_: Brief, prompt file, sidecar doc
 
 **Ingestion**:
-The agent-led workflow that scans the **Inbox**, detects duplicates or higher-resolution upgrades via SHA-256 and dimensions, extracts **Technical Metadata**, authors grounded **Editorial Metadata**, and moves each **Photograph** into the catalog.
+The agent-led workflow that scans the **Inbox**, detects duplicates or higher-resolution upgrades via SHA-256 and dimensions, extracts **Technical Metadata**, authors grounded **Editorial Metadata**, and prepares reviewed catalog changes backed by private build masters.
 _Avoid_: Import, upload, sync
 
 **Curation**:

@@ -52,12 +52,6 @@ const technicalRows: Array<{ label: string; value: string }> = [
   typeof technical.iso === "number"
     ? { label: "ISO", value: `ISO ${technical.iso}` }
     : null,
-  technical.capturedAt
-    ? { label: "Captured", value: technical.capturedAt }
-    : null,
-  technical.coordinates
-    ? { label: "Coordinates", value: technical.coordinates }
-    : null,
   { label: "Frame", value: describeFrame(image.width, image.height) },
   { label: "Dimensions", value: `${image.width} × ${image.height} px` },
   { label: "Delivery", value: "AVIF / WebP" },

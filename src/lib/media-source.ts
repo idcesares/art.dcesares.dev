@@ -1,10 +1,24 @@
 import path from "node:path";
 
-/**
- * Seam for resolving Photograph media files.
- * v1 uses local repository files; future object storage (Vercel Blob / R2)
- * swaps only this adapter (see docs/adr/0001-static-astro-with-local-media-seam.md).
- */
+import fs from "node:fs/promises";
+import sharp from "sharp";
+import { readMaster } from "./masters.ts";
+import type { Entry } from "./photograph-schema.ts";
+
+export async function readPhotograph(entry: Entry, local: MediaSourceAdapter) {
+  if (entry.master) {
+    if (process.env.GALLERY_STANDINS === "1") {
+      return sharp({
+        create: { width: 64, height: 48, channels: 3, background: "gray" },
+      })
+        .png()
+        .toBuffer();
+    }
+    return readMaster(entry.master);
+  }
+  return fs.readFile(local.resolveFilePath(entry.filename!));
+}
+
 export interface MediaSourceAdapter {
   resolveFilePath(filename: string): string;
 }

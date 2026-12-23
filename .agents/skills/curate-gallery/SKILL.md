@@ -19,4 +19,4 @@ Keep the **Photograph** catalog coherent, well-sequenced, and free of metadata d
    - **Curated sequencing:** resolve `curatedOrder` gaps/collisions or propose an improved narrative arc.
    - **Asset quality:** list `lowResolutionSlugs` and `missingExifSlugs` that are ready for full-resolution original upgrades via `inbox/`.
 
-4. **Apply approved changes & verify:** Once the user confirms which proposals to apply, update the affected `src/content/photographs/*.yaml` files and run `npm run typecheck && npm run build && npm test`. Every command must exit 0 before reporting completion.
+4. **Preview and apply** — Use the [gallery runbook](../../../docs/gallery.md) with metadata-only changes. Check the homepage, Series and existing URLs before requesting approval. Verify the approved changes and report the resulting links.

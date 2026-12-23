@@ -18,3 +18,14 @@ inbox/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Private batches, normalized masters and review builds
+.gallery/
+.env*
+.dev.vars*
+.wrangler/
+
+# Only reviewed YAML belongs in the catalog alongside legacy tracked files.
+src/content/photographs/*
+!src/content/photographs/*.yaml
+!src/content/photographs/README.md
