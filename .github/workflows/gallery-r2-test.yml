@@ -1,0 +1,48 @@
+name: Synthetic gallery storage preflight
+on:
+  push:
+    branches: ['test/art-gallery-r2-preflight']
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    if: github.repository == 'idcesares/art.dcesares.dev' && github.event_name == 'push' && github.ref == 'refs/heads/test/art-gallery-r2-preflight'
+    environment: gallery-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check out the rehearsal harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/preflight
+          path: harness
+      - name: Check out the reviewed gallery revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 541bc710f086d300c84573a7c148e691ff160c1f
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned dependencies without storage credentials
+        working-directory: app
+        run: |
+          test "$(git rev-parse HEAD)" = 541bc710f086d300c84573a7c148e691ff160c1f
+          npm ci --no-audit --no-fund
+      - name: Build a synthetic-only private gallery
+        run: bash harness/.github/preflight/prepare.sh
+      - name: Verify the isolated object and remove it
+        working-directory: trial
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MASTER_ACCESS_KEY_ID: ${{ secrets.TEST_ACCESS_KEY_ID }}
+          MASTER_SECRET_ACCESS_KEY: ${{ secrets.TEST_SECRET_ACCESS_KEY }}
+          MASTER_BUCKET: art-dcesares-gallery-test
+        run: node .gallery/roundtrip.mjs
