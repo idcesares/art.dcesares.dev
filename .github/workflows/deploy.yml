@@ -1,4 +1,4 @@
-name: Verify and Deploy to Cloudflare
+name: Verify and deploy gallery
 
 on:
   push:
@@ -7,62 +7,70 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: deploy-prod-${{ github.ref }}
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
   verify:
-    name: Typecheck & Unit Tests
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Run tests
-        run: npm test
+      - run: npm ci
+      - run: npm run check:catalog
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build public tree using synthetic stand-ins for private masters
+        run: npm run build
+        env:
+          GALLERY_STANDINS: '1'
 
   deploy:
-    name: Deploy to art.dcesares.dev
     needs: verify
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: production
+    concurrency:
+      group: gallery-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Restore R2 sync cache
-        uses: actions/cache@v4
-        with:
-          path: .astro/r2-synced.json
-          key: r2-synced-${{ hashFiles('src/content/photographs/**') }}
-          restore-keys: |
-            r2-synced-
-
-      - name: Build, sync R2 derivatives, and deploy Worker
-        run: npm run deploy
+      - run: npm ci
+      - name: Check deployment credentials are configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PUBLIC_PHOTOS_CDN_URL: /media
+        run: test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+      - name: Verify private masters
+        run: npm run masters:pull
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MASTER_BUCKET: ${{ vars.MASTER_BUCKET }}
+          MASTER_ACCESS_KEY_ID: ${{ secrets.MASTER_ACCESS_KEY_ID }}
+          MASTER_SECRET_ACCESS_KEY: ${{ secrets.MASTER_SECRET_ACCESS_KEY }}
+      - name: Build with real media and no storage credentials
+        run: npm run deploy -- --build-only
+      - name: Verify immutable delivery objects and record release
+        run: npm run sync:r2
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MEDIA_ACCESS_KEY_ID: ${{ secrets.MEDIA_ACCESS_KEY_ID }}
+          MEDIA_SECRET_ACCESS_KEY: ${{ secrets.MEDIA_SECRET_ACCESS_KEY }}
+      - name: Refuse superseded builds
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - name: Activate Worker and static assets
+        run: node_modules/.bin/wrangler deploy --message "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

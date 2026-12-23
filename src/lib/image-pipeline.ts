@@ -54,42 +54,58 @@ export function computeLongEdgeDimensions(
   };
 }
 
-function opaqueId(seed: string): string {
-  return crypto.createHash("sha256").update(seed).digest("hex").slice(0, 16);
-}
-
-async function ensureDerivative(
+// Cache work only within this build. Keys identify the actual encoded bytes.
+const encoded = new Map<string, Promise<string>>();
+async function encode(
   buffer: Buffer,
-  outFile: string,
+  hash: string,
   target: { width: number; height: number },
   format: "avif" | "webp",
   quality: number,
-): Promise<void> {
-  try {
-    await fs.access(outFile);
-    return;
-  } catch {
-    // Generate file below
-  }
-
-  const pipeline = sharp(buffer)
-    .rotate()
-    .resize({
+  mirror: boolean,
+  og = false,
+) {
+  const cacheKey = [
+    hash,
+    target.width,
+    target.height,
+    format,
+    quality,
+    mirror,
+    og,
+  ].join(":");
+  const existing = encoded.get(cacheKey);
+  if (existing) return existing;
+  const pending = (async () => {
+    const pipeline = sharp(buffer).rotate().resize({
       width: target.width,
       height: target.height,
       fit: "inside",
       withoutEnlargement: true,
     });
 
-  if (format === "avif") {
-    await pipeline.avif({ quality, effort: 4 }).toFile(outFile);
-  } else {
-    await pipeline.webp({ quality, effort: 4 }).toFile(outFile);
+    const bytes = await pipeline[format]({ quality, effort: 4 }).toBuffer();
+    const id = crypto
+      .createHash("sha256")
+      .update(bytes)
+      .digest("hex")
+      .slice(0, 16);
+    const name = (og ? "og-" : "") + id + "." + format;
+    await fs.writeFile(path.join(PUBLIC_PHOTOS_DIR, name), bytes);
+    if (mirror) await fs.writeFile(path.join(DIST_PHOTOS_DIR, name), bytes);
+    return name;
+  })();
+  encoded.set(cacheKey, pending);
+  try {
+    return await pending;
+  } catch (error) {
+    encoded.delete(cacheKey);
+    throw error;
   }
 }
 
 export async function generatePhotographDerivatives(
-  slug: string,
+  _slug: string,
   buffer: Buffer,
 ): Promise<PhotographImage> {
   const cdnBaseUrl = process.env.PUBLIC_PHOTOS_CDN_URL?.trim();
@@ -122,26 +138,28 @@ export async function generatePhotographDerivatives(
     // byte-identical, even when the source is smaller than the requested edge.
     const preview = edge === 768 && Math.max(origWidth, origHeight) > edge;
     const webpOnly = THUMBNAIL_EDGES.includes(edge);
-    const recipe = preview ? ":avif70-webp86" : "";
-    const id = opaqueId(`${slug}:${contentHash}:${dims.width}x${dims.height}${recipe}`);
-    const avifName = `${id}.avif`;
-    const webpName = `${id}.webp`;
-    const quality = edge >= 2400 ? 92 : 90;
-
-    const avifPublic = path.join(PUBLIC_PHOTOS_DIR, avifName);
-    const webpPublic = path.join(PUBLIC_PHOTOS_DIR, webpName);
-
-    await Promise.all([
-      !webpOnly && ensureDerivative(buffer, avifPublic, dims, "avif", preview ? 70 : quality),
-      ensureDerivative(buffer, webpPublic, dims, "webp", preview ? 86 : quality),
+    const quality =
+      edge >= 2400 && Math.max(...Object.values(dims)) > 1920 ? 92 : 90;
+    const [avifName, webpName] = await Promise.all([
+      webpOnly
+        ? ""
+        : encode(
+            buffer,
+            contentHash,
+            dims,
+            "avif",
+            preview ? 70 : quality,
+            mirrorToDist,
+          ),
+      encode(
+        buffer,
+        contentHash,
+        dims,
+        "webp",
+        preview ? 86 : quality,
+        mirrorToDist,
+      ),
     ]);
-
-    if (mirrorToDist) {
-      await Promise.all([
-        !webpOnly && fs.copyFile(avifPublic, path.join(DIST_PHOTOS_DIR, avifName)),
-        fs.copyFile(webpPublic, path.join(DIST_PHOTOS_DIR, webpName)),
-      ]);
-    }
 
     renderedByEdge.set(edge, {
       width: dims.width,
@@ -153,13 +171,16 @@ export async function generatePhotographDerivatives(
 
   // Generate modest 800px WebP preview for social Open Graph cards
   const ogDims = computeLongEdgeDimensions(origWidth, origHeight, OG_MAX_EDGE);
-  const ogHash = opaqueId(`og:${slug}:${contentHash}`);
-  const ogFilename = `og-${ogHash}.webp`;
-  const ogPublic = path.join(PUBLIC_PHOTOS_DIR, ogFilename);
-  await ensureDerivative(buffer, ogPublic, ogDims, "webp", 82);
-  if (mirrorToDist) {
-    await fs.copyFile(ogPublic, path.join(DIST_PHOTOS_DIR, ogFilename));
-  }
+  const ogName = await encode(
+    buffer,
+    contentHash,
+    ogDims,
+    "webp",
+    82,
+    mirrorToDist,
+    true,
+  );
+  const ogHash = ogName.slice(3, -5);
 
   function buildSrcset(
     edges: readonly number[],

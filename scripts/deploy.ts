@@ -1,27 +1,30 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
-import path from "node:path";
+import { required } from "./storage.ts";
 
-const CDN_URL = process.env.PUBLIC_PHOTOS_CDN_URL ?? "/media";
-const isWin = process.platform === "win32";
-const npmBin = isWin ? "npm.cmd" : "npm";
-const npxBin = isWin ? "npx.cmd" : "npx";
-const env = { ...process.env, PUBLIC_PHOTOS_CDN_URL: CDN_URL };
-
-// 1. Clean build with edge-gated /media URLs (opaque hashed filenames)
-await fs.rm(path.resolve("dist"), { recursive: true, force: true });
-await fs.rm(path.resolve("public/photos"), { recursive: true, force: true });
-execFileSync(npmBin, ["run", "build"], { stdio: "inherit", env, shell: isWin });
-
-// 2. Upload any new opaque AVIF/WebP derivatives to private Cloudflare R2
-execFileSync(npmBin, ["run", "sync:r2"], { stdio: "inherit", env, shell: isWin });
-
-// 3. Keep Workers static asset bundle lean (photos served via Worker /media/* from R2)
-await fs.rm(path.resolve("dist/photos"), { recursive: true, force: true });
-
-// 4. Deploy Worker + static assets to Cloudflare (art.dcesares.dev)
-execFileSync(npxBin, ["--yes", "wrangler", "deploy"], {
+const buildOnly = process.argv.includes("--build-only");
+if (!buildOnly) {
+  if (
+    process.env.GITHUB_REF !== "refs/heads/main" ||
+    !["push", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME ?? "")
+  )
+    throw new Error("Use the protected main deployment workflow");
+  required("CLOUDFLARE_API_TOKEN");
+  required("CLOUDFLARE_ACCOUNT_ID");
+  execFileSync("npm", ["run", "masters:pull"], { stdio: "inherit" });
+}
+await fs.rm("dist", { recursive: true, force: true });
+await fs.rm("public/photos", { recursive: true, force: true });
+execFileSync("npm", ["run", "build"], {
   stdio: "inherit",
-  env,
-  shell: isWin,
+  env: {
+    ...process.env,
+    GALLERY_STANDINS: "0",
+    PUBLIC_PHOTOS_CDN_URL: "/media",
+  },
 });
+await fs.rm("dist/photos", { recursive: true, force: true });
+if (!buildOnly) {
+  execFileSync("npm", ["run", "sync:r2"], { stdio: "inherit" });
+  execFileSync("node_modules/.bin/wrangler", ["deploy"], { stdio: "inherit" });
+}

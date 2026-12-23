@@ -13,7 +13,9 @@
     "audit:catalog": "node scripts/scan-inbox.ts --audit",
     "sync:r2": "node scripts/sync-r2.ts",
     "deploy": "node scripts/deploy.ts",
-    "gallery": "node scripts/gallery.ts"
+    "gallery": "node scripts/gallery.ts",
+    "masters:pull": "node scripts/hydrate.ts",
+    "check:catalog": "node scripts/hydrate.ts --check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1196.0",

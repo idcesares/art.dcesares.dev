@@ -3,7 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { stringify } from "yaml";
 import { cacheMasters, catalog, propose } from "./gallery-plan.ts";
-import { digest } from "../src/lib/masters.ts";
+import { ensureObject, r2 } from "./storage.ts";
+import { digest, masterName } from "../src/lib/masters.ts";
 
 process.umask(0o077);
 const git = (...args: string[]) =>
@@ -65,6 +66,8 @@ async function preview(plan: Plan, id: string) {
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
+  const remote = command === "apply" && args.at(-1) === "--remote";
+  if (remote) args.pop();
   if (
     !["plan", "preview", "apply"].includes(command) ||
     (command === "apply"
@@ -74,7 +77,7 @@ async function main() {
       : args.length)
   )
     throw new Error(
-      "Usage: gallery plan | preview | apply --approve <preview digest>",
+      "Usage: gallery plan | preview | apply --approve <preview digest> [--remote]",
     );
   const base = head();
   if (command === "apply") {
@@ -99,7 +102,7 @@ async function main() {
           stringify(c.after),
       ),
     );
-    if (matches.every(Boolean))
+    if (matches.every(Boolean) && !remote)
       return { status: "unchanged", digest: saved.id };
   }
   requireClean();
@@ -111,12 +114,18 @@ async function main() {
   await cacheMasters(masters);
   if (command === "preview")
     return { ...plan, digest: id, directory: await preview(plan, id) };
+  if (remote && masters.size) {
+    const store = r2("MASTER");
+    for (const [key, data] of masters)
+      await ensureObject(store, masterName(key), data);
+  }
   requireClean();
   if (head() !== base) throw new Error("Stale revision");
   for (const c of plan.changes)
     await fs.writeFile(filename(c.slug), stringify(c.after));
   return {
     status: "applied",
+    storage: remote ? "r2" : "local",
     digest: id,
     files: plan.changes.map((c) => filename(c.slug)),
   };
