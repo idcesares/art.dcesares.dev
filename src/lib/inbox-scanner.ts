@@ -140,7 +140,11 @@ export function classifyInboxCandidate(
     };
   }
 
-  if (candidatePixels === existingPixels && candidate.hasExif && !nameMatch.hasExif) {
+  if (
+    candidatePixels === existingPixels &&
+    candidate.hasExif &&
+    !nameMatch.hasExif
+  ) {
     return {
       status: "upgrade",
       matchedSlug: nameMatch.slug,
@@ -155,7 +159,7 @@ export function classifyInboxCandidate(
   };
 }
 
-type ParsedYamlSummary = Entry & {slug: string};
+type ParsedYamlSummary = Entry & { slug: string };
 
 async function inspectImageFile(filePath: string | Buffer): Promise<{
   sha256: string;
@@ -164,7 +168,8 @@ async function inspectImageFile(filePath: string | Buffer): Promise<{
   bytes: number;
   technical: TechnicalMetadata;
 }> {
-  const buffer = typeof filePath === "string" ? await fs.readFile(filePath) : filePath;
+  const buffer =
+    typeof filePath === "string" ? await fs.readFile(filePath) : filePath;
   const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
   const [meta, technical] = await Promise.all([
     sharp(buffer).rotate().metadata(),
@@ -211,18 +216,23 @@ async function readExistingCatalog(catalogDir: string): Promise<{
   for (const yamlFile of yamlFiles) {
     const slug = path.basename(yamlFile, ".yaml");
     const raw = await fs.readFile(path.join(catalogDir, yamlFile), "utf-8");
-    const parsed = {slug, ...photograph.parse(parse(raw))};
+    const parsed = { slug, ...photograph.parse(parse(raw)) };
     entries.push(parsed);
 
     if (parsed.series) seriesSet.add(parsed.series);
     for (const tag of parsed.tags) {
       tags[tag] = (tags[tag] ?? 0) + 1;
     }
-    if (typeof parsed.curatedOrder === "number" && parsed.curatedOrder > maxOrder) {
+    if (
+      typeof parsed.curatedOrder === "number" &&
+      parsed.curatedOrder > maxOrder
+    ) {
       maxOrder = parsed.curatedOrder;
     }
 
-    const imgPath = parsed.master ? await readMaster(parsed.master) : path.join(catalogDir, parsed.filename!);
+    const imgPath = parsed.master
+      ? await readMaster(parsed.master)
+      : path.join(catalogDir, parsed.filename!);
     try {
       const info = await inspectImageFile(imgPath);
       images.push({
@@ -275,7 +285,8 @@ export async function scanInbox(
   inboxDir: string,
   catalogDir: string,
 ): Promise<InboxScanReport> {
-  const { images: existingImages, summary } = await readExistingCatalog(catalogDir);
+  const { images: existingImages, summary } =
+    await readExistingCatalog(catalogDir);
   const relFiles = await walkFiles(inboxDir, inboxDir);
 
   const notesByFolder = new Map<string, ContextNote[]>();
@@ -349,7 +360,9 @@ export async function scanInbox(
       height: info.height,
       bytes: info.bytes,
       technical: info.technical,
-      classification: previous ? { status: "duplicate", reason: "same-batch", matchedPath: previous } : classification,
+      classification: previous
+        ? { status: "duplicate", reason: "same-batch", matchedPath: previous }
+        : classification,
       contextNotes,
     });
   }
@@ -358,7 +371,8 @@ export async function scanInbox(
     inboxDir,
     catalogDir,
     catalog: summary,
-    items, unsupported,
+    items,
+    unsupported,
   };
 }
 

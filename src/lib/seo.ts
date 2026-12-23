@@ -1,3 +1,5 @@
+import { slugifySeries } from "./series-slug";
+export { slugifySeries };
 import { arrangePhotographs, groupBySeries } from "./arrangements";
 import type { Photograph } from "./types";
 
@@ -14,15 +16,6 @@ export const AUTHOR_MOTTO = "researcher, educator, and developer";
 export const AUTHOR_PORTRAIT_PATH = "/images/isaac-portrait.webp";
 export const PORTFOLIO_TITLE = "Isaac D’Césares — Photography";
 export const PORTFOLIO_DESCRIPTION = "Photographs by Isaac D’Césares exploring street life, architecture and everyday gestures through light and color. Browse selected works and photographic series.";
-
-export function slugifySeries(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 export function resolveAbsoluteUrl(siteUrl: string, pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) {

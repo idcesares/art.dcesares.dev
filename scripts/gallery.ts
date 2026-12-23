@@ -1,0 +1,130 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { stringify } from "yaml";
+import { cacheMasters, catalog, propose } from "./gallery-plan.ts";
+import { digest } from "../src/lib/masters.ts";
+
+process.umask(0o077);
+const git = (...args: string[]) =>
+  execFileSync("git", args, { encoding: "utf8" }).trimEnd();
+const head = () => git("rev-parse", "HEAD");
+const receipt = ".gallery/preview.json";
+type Plan = Awaited<ReturnType<typeof propose>>["plan"];
+const filename = (key: string) => path.join(catalog, key + ".yaml");
+
+function requireClean() {
+  if (git("status", "--porcelain", "--untracked-files=all"))
+    throw new Error("Use a clean worktree. Approval may be stale.");
+}
+
+async function preview(plan: Plan, id: string) {
+  const root = await fs.mkdtemp(".gallery/review-");
+  for (const file of git("ls-files", "-z").split("\0").filter(Boolean)) {
+    if (
+      !/^(src\/|public\/|astro.config.mjs$|package.json$|tsconfig.json$)/.test(
+        file,
+      )
+    )
+      continue;
+    const target = path.join(root, file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.copyFile(file, target);
+  }
+  await fs.symlink(
+    path.resolve("node_modules"),
+    path.join(root, "node_modules"),
+    "dir",
+  );
+  await fs.mkdir(path.join(root, ".gallery"));
+  await fs.symlink(
+    path.resolve(".gallery/masters"),
+    path.join(root, ".gallery/masters"),
+    "dir",
+  );
+  for (const change of plan.changes)
+    await fs.writeFile(
+      path.join(root, filename(change.slug)),
+      stringify(change.after),
+    );
+  execFileSync("npm", ["run", "build"], {
+    cwd: root,
+    stdio: ["ignore", 2, 2],
+    env: {
+      ...process.env,
+      PUBLIC_PHOTOS_CDN_URL: "",
+      GALLERY_STANDINS: "0",
+      ASTRO_TELEMETRY_DISABLED: "1",
+    },
+  });
+  const directory = path.resolve(root, "dist");
+  await fs.access(path.join(directory, "index.html"));
+  await fs.writeFile(receipt, JSON.stringify({ plan, id, directory }));
+  return directory;
+}
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2);
+  if (
+    !["plan", "preview", "apply"].includes(command) ||
+    (command === "apply"
+      ? args.length !== 2 ||
+        args[0] !== "--approve" ||
+        !/^[a-f0-9]{64}$/.test(args[1])
+      : args.length)
+  )
+    throw new Error(
+      "Usage: gallery plan | preview | apply --approve <preview digest>",
+    );
+  const base = head();
+  if (command === "apply") {
+    const branch = git("branch", "--show-current");
+    if (!branch || ["main", "master"].includes(branch))
+      throw new Error("Use a dedicated feature branch");
+    const saved = JSON.parse(
+      await fs.readFile(receipt, "utf8").catch(() => {
+        throw new Error("Run preview first");
+      }),
+    );
+    if (
+      saved.id !== args[1] ||
+      saved.plan.head !== base ||
+      digest(JSON.stringify(saved.plan)) !== args[1]
+    )
+      throw new Error("Stale or missing preview approval");
+    const matches = await Promise.all(
+      (saved.plan as Plan).changes.map(
+        async (c) =>
+          (await fs.readFile(filename(c.slug), "utf8").catch(() => null)) ===
+          stringify(c.after),
+      ),
+    );
+    if (matches.every(Boolean))
+      return { status: "unchanged", digest: saved.id };
+  }
+  requireClean();
+  const result = await propose(base);
+  const { plan, digest: id, masters } = result;
+  if (command === "plan") return { ...plan, digest: id };
+  if (command === "apply" && id !== args[1])
+    throw new Error("Stale approval. Review a new preview.");
+  await cacheMasters(masters);
+  if (command === "preview")
+    return { ...plan, digest: id, directory: await preview(plan, id) };
+  requireClean();
+  if (head() !== base) throw new Error("Stale revision");
+  for (const c of plan.changes)
+    await fs.writeFile(filename(c.slug), stringify(c.after));
+  return {
+    status: "applied",
+    digest: id,
+    files: plan.changes.map((c) => filename(c.slug)),
+  };
+}
+
+main()
+  .then((result) => console.log(JSON.stringify(result, null, 2)))
+  .catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });

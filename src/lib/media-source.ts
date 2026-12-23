@@ -8,7 +8,11 @@ import type { Entry } from "./photograph-schema.ts";
 export async function readPhotograph(entry: Entry, local: MediaSourceAdapter) {
   if (entry.master) {
     if (process.env.GALLERY_STANDINS === "1") {
-      return sharp({ create: { width: 64, height: 48, channels: 3, background: "gray" } }).png().toBuffer();
+      return sharp({
+        create: { width: 64, height: 48, channels: 3, background: "gray" },
+      })
+        .png()
+        .toBuffer();
     }
     return readMaster(entry.master);
   }

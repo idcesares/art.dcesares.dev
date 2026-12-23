@@ -19,9 +19,15 @@ export async function readMaster(id: string, root = ".gallery/masters") {
 }
 
 export async function normalizeMaster(bytes: Buffer) {
-  const image = sharp(bytes, { limitInputPixels: 100_000_000, failOn: "warning" });
+  const image = sharp(bytes, {
+    limitInputPixels: 100_000_000,
+    failOn: "warning",
+  });
   const info = await image.metadata();
-  if (!["png","jpeg","webp","tiff"].includes(info.format) || (info.pages ?? 1) !== 1)
+  if (
+    !["png", "jpeg", "webp", "tiff"].includes(info.format) ||
+    (info.pages ?? 1) !== 1
+  )
     throw new Error("Use a single-frame JPEG, PNG, WebP or TIFF");
   // Convert to display sRGB, bake in orientation, omit EXIF, IPTC, XMP and ICC.
   return image.rotate().toColourspace("srgb").png().toBuffer();
