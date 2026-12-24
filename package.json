@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1196.0",
-    "@idcesares/the-membrane-palette": "github:idcesares/The-Membrane#v3.1.2",
+    "@idcesares/the-membrane": "github:idcesares/The-Membrane#v3.2.0",
     "astro": "^5.12.0",
     "exifr": "^7.1.3",
     "sharp": "0.34.5",
